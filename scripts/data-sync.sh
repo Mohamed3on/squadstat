@@ -29,6 +29,11 @@ case "${1:-}" in
     for f in "${files[@]}"; do [[ "$f" == *.json ]] && ordered+=("$f"); done
     for f in "${files[@]}"; do [[ "$f" == *.json ]] || ordered+=("$f"); done
     published=0
+    # Cached pages (custom-worker.ts) still show the old data: drop them once anything is
+    # published, even if a later file fails, and again once every isolate has rechecked its
+    # files (lib/data.ts, once a minute) and finished renders that read the old ones.
+    purge() { curl -sS --fail-with-body --retry 3 --retry-all-errors "${auth[@]}" -X POST "$url/purge"; echo; }
+    trap 'rc=$?; if [ "$published" -gt 0 ]; then purge; sleep 75; purge; fi; exit $rc' EXIT
     for f in "${ordered[@]}"; do
       old="$baseline/$(basename "$f")"
       cmp -s "$f" "$old" && continue
@@ -46,14 +51,6 @@ case "${1:-}" in
       published=$((published + 1))
     done
     echo "$published of ${#files[@]} files changed."
-    # Cached pages (custom-worker.ts) still show the old data: drop them now, and again once
-    # every isolate has rechecked its files (lib/data.ts, once a minute) and finished renders
-    # that read the old ones.
-    if [ "$published" -gt 0 ]; then
-      curl -sS --fail-with-body --retry 3 --retry-all-errors "${auth[@]}" -X POST "$url/purge"; echo
-      sleep 75
-      curl -sS --fail-with-body --retry 3 --retry-all-errors "${auth[@]}" -X POST "$url/purge"; echo
-    fi
     ;;
   *)
     echo "usage: data-sync.sh pull | push <flow>" >&2

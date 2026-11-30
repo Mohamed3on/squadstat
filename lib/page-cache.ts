@@ -12,8 +12,8 @@ interface WorkerCache {
 }
 
 /** A render that read the old data can finish after the first purge and store it: purge again
- *  once it has. */
-const SECOND_PURGE_MS = 10_000;
+ *  once it has, as late as waitUntil allows (30 s after the response). */
+const SECOND_PURGE_MS = 25_000;
 
 /** One page's purge at most this often per isolate. */
 const PATH_PURGE_GAP_MS = 5 * 60_000;
@@ -30,7 +30,7 @@ async function purgeOnce(cache: WorkerCache, options: PurgeOptions, reason: stri
  *  renders what a refresh just stored. Purges share Cloudflare's Free tier rate (5 a minute,
  *  bursts of 25): call it once per refresh, not once per copy. */
 export async function purgePages(reason: string, pathPrefix?: string): Promise<void> {
-  const { ctx } = getCloudflareContext();
+  const { ctx } = await getCloudflareContext({ async: true });
   const cache = (ctx as unknown as { cache?: WorkerCache }).cache;
   if (!cache) return;
   if (pathPrefix) {
