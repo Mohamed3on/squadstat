@@ -43,7 +43,9 @@ export function PlayerListRow({
         className="border border-border-subtle"
       />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-text-primary">{name}</p>
+        <p className="truncate text-sm text-text-primary" title={name}>
+          {name}
+        </p>
         <p className="mt-0.5 flex items-center gap-1.5 text-xs text-text-secondary">{detail}</p>
       </div>
       {children}

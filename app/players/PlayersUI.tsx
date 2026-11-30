@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, useEffect, useCallback, type ReactNode } from "react";
 import { VirtualList } from "@/components/VirtualList";
+import { EmptyNote } from "@/components/EmptyNote";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { StatCell, leadTone } from "@/components/StatCell";
 import { NationalityFlag } from "@/components/NationalityFlag";
@@ -143,18 +144,18 @@ function LeagueChip({ league, logoUrl }: { league: string; logoUrl: string }) {
         title={league}
         className="w-3.5 h-3.5 object-contain rounded-sm bg-white/90 p-px shrink-0"
       />
-      <span className="hidden md:inline">{league}</span>
+      <span className="hidden md:inline truncate">{league}</span>
     </>
   );
   return href ? (
     <Link
       href={href}
-      className="hidden sm:flex items-center gap-1.5 hover:underline hover:text-text-primary transition-colors"
+      className="hidden sm:flex min-w-0 items-center gap-1.5 hover:underline hover:text-text-primary transition-colors"
     >
       {inner}
     </Link>
   ) : (
-    <span className="hidden sm:flex items-center gap-1.5">{inner}</span>
+    <span className="hidden sm:flex min-w-0 items-center gap-1.5">{inner}</span>
   );
 }
 
@@ -365,6 +366,8 @@ function PlayerCard({
   const leadKey = sortBy === "ga" ? (recentGA ? "recent" : "ga") : sortBy;
   const lead = stats.find((s) => s.key === leadKey)!;
   const support = stats.filter((s) => s !== lead);
+  // Past four columns the inline row crushes the name below lg, so they stay in the footer.
+  const wide = support.length > 4;
   const leadCell = (
     <StatCell
       value={lead.value}
@@ -400,6 +403,7 @@ function PlayerCard({
           <div className="flex items-center gap-1.5">
             <Link
               href={detailHref}
+              title={player.name}
               className="font-semibold text-sm hover:underline truncate transition-colors text-left text-text-primary"
             >
               {player.name}
@@ -430,7 +434,7 @@ function PlayerCard({
           </div>
         </div>
 
-        <div className="hidden sm:flex items-center gap-4 shrink-0">
+        <div className={`hidden items-center gap-4 shrink-0 ${wide ? "lg:flex" : "sm:flex"}`}>
           {support.map((s) => (
             <StatCell
               key={s.key}
@@ -445,7 +449,9 @@ function PlayerCard({
         {leadCell}
       </div>
 
-      <div className="sm:hidden mt-3 pt-2.5 border-t border-border-subtle grid grid-cols-4 gap-x-2 gap-y-2.5">
+      <div
+        className={`mt-3 pt-2.5 border-t border-border-subtle grid grid-cols-4 sm:grid-cols-8 gap-x-2 gap-y-2.5 ${wide ? "lg:hidden" : "sm:hidden"}`}
+      >
         {support.map((s) => (
           <StatCell
             key={s.key}
@@ -944,6 +950,7 @@ export function PlayersUI({
           className={isFiltering ? "animate-filter-dim" : ""}
           onAnimationEnd={() => setIsFiltering(false)}
         >
+          {sortedPlayers.length === 0 && <EmptyNote>No players match these filters.</EmptyNote>}
           <VirtualList
             key={`${sortBy}-${formWindow}-${includePen}`}
             items={sortedPlayers}

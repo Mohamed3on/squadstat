@@ -1,4 +1,6 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 
 const SIZE_CLASSES = {
@@ -24,12 +26,19 @@ interface PlayerAvatarProps {
 export function PlayerAvatar({ imageUrl, name, size, className, style }: PlayerAvatarProps) {
   const sizeClass = size ? SIZE_CLASSES[size] : "";
   const textClass = size ? INITIAL_TEXT[size] : "";
-  const validImage = imageUrl && !imageUrl.includes("data:image");
+  // A headshot that fails to load falls back to the initial, not the broken-image icon.
+  const [failed, setFailed] = useState(false);
+  const validImage = imageUrl && !imageUrl.includes("data:image") && !failed;
 
   return validImage ? (
     <img
       src={imageUrl}
       alt={name}
+      onError={() => setFailed(true)}
+      // A server-rendered image can fail before hydration attaches onError.
+      ref={(img) => {
+        if (img?.complete && img.naturalWidth === 0) setFailed(true);
+      }}
       className={cn(sizeClass, "rounded-lg object-cover bg-elevated", className)}
       style={style}
     />
@@ -43,7 +52,7 @@ export function PlayerAvatar({ imageUrl, name, size, className, style }: PlayerA
       )}
       style={style}
     >
-      {name.charAt(0)}
+      {Array.from(name)[0]}
     </div>
   );
 }
