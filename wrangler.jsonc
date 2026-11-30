@@ -28,6 +28,9 @@
   // The scheduled refresh of the sources' copies (app/api/cron/refresh), run by custom-worker.ts.
   "triggers": { "crons": ["0 * * * *"] },
   "observability": { "enabled": true },
+  // Workers Cache: custom-worker.ts marks which responses it may keep (the pages), and
+  // lib/page-cache.ts purges them when the data under them changes. A hit never runs the Worker.
+  "cache": { "enabled": true },
   // Branch Previews are served from workers.dev, as Vercel's were from vercel.app.
   "workers_dev": true,
   "preview_urls": true,

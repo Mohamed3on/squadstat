@@ -2,6 +2,7 @@ import { revalidateTag } from "next/cache";
 import { after, NextRequest, NextResponse } from "next/server";
 import { managerTag, nationalTeamTag } from "@/lib/cache-tags";
 import { refreshSource, type Source } from "@/lib/copies";
+import { purgePages } from "@/lib/page-cache";
 import { startDataWorkflow } from "@/lib/data-workflow";
 import { formAnalysisSource } from "@/lib/form-analysis";
 import { injuredSource } from "@/lib/injured";
@@ -100,6 +101,20 @@ export async function POST(request: NextRequest) {
 
   const budget = new Promise<"pending">((resolve) => setTimeout(resolve, BUDGET_MS, "pending"));
   const outcomes = await Promise.all(refreshes.map((r) => Promise.race([r, budget])));
+  // The page re-renders from the copies that landed, or, for a club or nation, from its
+  // cleared on-demand scrapes (which only its own page shows).
+  if (outcomes.includes("refreshed")) await purgePages(`refresh of ${path}`);
+  else if (plan.own) await purgePages(`refresh of ${path}`, path);
+  // A scrape that outlasts the budget lands after the response, and purges then.
+  if (outcomes.includes("pending")) {
+    after(
+      Promise.all(refreshes).then((late) =>
+        late.some((outcome, i) => outcome === "refreshed" && outcomes[i] === "pending")
+          ? purgePages(`late refresh of ${path}`)
+          : undefined,
+      ),
+    );
+  }
   const stale = sources
     .filter((_, i) => outcomes[i] === "failed" || outcomes[i] === "pending")
     .map((s) => s.label);

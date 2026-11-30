@@ -33,7 +33,7 @@ import {
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { LeagueBadge } from "@/components/LeagueBadge";
 import { PlayerSubtitle } from "@/components/PlayerSubtitle";
-import { timeAgo } from "@/app/components/DataLastUpdated";
+import { TimeAgo } from "@/app/components/TimeAgo";
 import { ComparisonPanels } from "./ComparisonPanels";
 import { HeroVerdict } from "./HeroVerdict";
 import { MinutesBenchmarkSection } from "./MinutesBenchmarkSection";
@@ -865,7 +865,11 @@ export default async function PlayerDetailPage({
                 </span>
               )}
               {season && player.fetchedAt && <span className="opacity-40">·</span>}
-              {player.fetchedAt && <span>Updated {timeAgo(new Date(player.fetchedAt))}</span>}
+              {player.fetchedAt && (
+                <span>
+                  Updated <TimeAgo date={new Date(player.fetchedAt).toISOString()} />
+                </span>
+              )}
               <span className="opacity-40">·</span>
               <a
                 href={getLeistungsdatenUrl(player.profileUrl)}

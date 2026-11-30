@@ -1,16 +1,5 @@
 import { dataStamp } from "@/lib/data-version";
-
-export function timeAgo(date: Date): string {
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  const days = Math.floor(seconds / 86400);
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor(seconds / 60);
-
-  if (days > 0) return `${days}d ago`;
-  if (hours > 0) return `${hours}h ago`;
-  if (minutes > 0) return `${minutes}m ago`;
-  return "just now";
-}
+import { TimeAgo } from "./TimeAgo";
 
 export async function DataLastUpdated({ file = "updated-at.txt" }: { file?: string } = {}) {
   const stamp = await dataStamp(file);
@@ -27,7 +16,9 @@ export async function DataLastUpdated({ file = "updated-at.txt" }: { file?: stri
       <span className="inline-block size-1.5 rounded-full bg-text-muted" />
       <span>
         Updated {formatted}
-        <span className="ml-1.5 text-text-secondary">({timeAgo(updatedAt)})</span>
+        <span className="ml-1.5 text-text-secondary">
+          <TimeAgo date={updatedAt.toISOString()} parens />
+        </span>
       </span>
     </div>
   );
