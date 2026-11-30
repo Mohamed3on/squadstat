@@ -8,6 +8,7 @@ import { default as handler } from "./.open-next/worker.js";
 
 interface ExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
+  exports: { default: { fetch(request: Request): Promise<Response> } };
   cache?: {
     purge(options: { purgeEverything: true }): Promise<{ success: boolean }>;
   };
@@ -96,7 +97,10 @@ export default {
     const request = new Request("https://squadstat.com/api/cron/refresh", {
       headers: { authorization: `Bearer ${env.CRON_SECRET}` },
     });
-    ctx.waitUntil(handler.fetch(request, env, ctx));
+    // Through the Worker's own fetch handler rather than straight into OpenNext: the refresh
+    // purges the pages it changed (lib/page-cache.ts), and Workers Cache's purge is only
+    // confirmed from a fetch invocation. The Authorization header keeps it out of the cache.
+    ctx.waitUntil(ctx.exports.default.fetch(request));
   },
 };
 
