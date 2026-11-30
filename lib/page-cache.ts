@@ -15,6 +15,10 @@ interface WorkerCache {
  *  once it has. */
 const SECOND_PURGE_MS = 10_000;
 
+/** One page's purge at most this often per isolate. */
+const PATH_PURGE_GAP_MS = 5 * 60_000;
+const lastPathPurge = new Map<string, number>();
+
 async function purgeOnce(cache: WorkerCache, options: PurgeOptions, reason: string) {
   const result = await cache
     .purge(options)
@@ -29,6 +33,14 @@ export async function purgePages(reason: string, pathPrefix?: string): Promise<v
   const { ctx } = getCloudflareContext();
   const cache = (ctx as unknown as { cache?: WorkerCache }).cache;
   if (!cache) return;
+  if (pathPrefix) {
+    // Anyone can press a club's refresh, and nothing else gates this purge (a copy refresh
+    // waits five minutes between scrapes): a loop on it would spend the purge rate the
+    // scheduled refresh needs.
+    const last = lastPathPurge.get(pathPrefix);
+    if (last && Date.now() - last < PATH_PURGE_GAP_MS) return;
+    lastPathPurge.set(pathPrefix, Date.now());
+  }
   const options: PurgeOptions = pathPrefix
     ? { pathPrefixes: [pathPrefix] }
     : { purgeEverything: true };
