@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState, useEffect, useCallback, type ReactNode } from "react";
 import { VirtualList } from "@/components/VirtualList";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
+import { StatCell, leadTone } from "@/components/StatCell";
 import { NationalityFlag } from "@/components/NationalityFlag";
 import { Combobox } from "@/components/Combobox";
 import { LeagueCombobox } from "@/components/LeagueCombobox";
@@ -148,12 +149,12 @@ function LeagueChip({ league, logoUrl }: { league: string; logoUrl: string }) {
   return href ? (
     <Link
       href={href}
-      className="flex items-center gap-1.5 hover:underline hover:text-text-primary transition-colors"
+      className="hidden sm:flex items-center gap-1.5 hover:underline hover:text-text-primary transition-colors"
     >
       {inner}
     </Link>
   ) : (
-    <span className="flex items-center gap-1.5">{inner}</span>
+    <span className="hidden sm:flex items-center gap-1.5">{inner}</span>
   );
 }
 
@@ -247,9 +248,7 @@ function PlayerCard({
   if (player.nationalityFlagUrl || player.nationality) {
     nationalityDisplay = (
       <>
-        <span className={player.nationalityFlagUrl ? "opacity-40" : "hidden md:inline opacity-40"}>
-          ·
-        </span>
+        <span className="hidden md:inline opacity-40">·</span>
         <NationalityChip
           nationality={player.nationality}
           flagUrl={player.nationalityFlagUrl}
@@ -330,13 +329,60 @@ function PlayerCard({
     );
   }
 
+  const gaLabel = includePen ? "G+A" : "npG+A";
+  const showPens = sortBy === "pen" || ((sortBy === "miss" || includePen) && penAttempts > 0);
+  const stats: { key: string; value: ReactNode; label: string; title?: string }[] = [
+    { key: "value", value: player.marketValueDisplay, label: "value" },
+    { key: "games", value: player.totalMatches, label: "games" },
+    { key: "mins", value: displayMinutes.toLocaleString(), label: "mins" },
+    {
+      key: "ga",
+      value: seasonGA.total,
+      label: gaLabel,
+      title: `${seasonGA.goals} goals, ${seasonGA.assists} assists`,
+    },
+  ];
+  if (recentGA)
+    stats.push({
+      key: "recent",
+      value: recentGA.total,
+      label: `last ${formWindow}`,
+      title: `${recentGA.goals} goals, ${recentGA.assists} assists in the last ${formWindow}`,
+    });
+  if (showCaps) stats.push({ key: "caps", value: player.intlCareerCaps ?? 0, label: "caps" });
+  if (showContract && expiryYear)
+    stats.push({ key: "expires", value: expiryYear, label: "expires" });
+  if (showPens)
+    stats.push({
+      key: "pen",
+      value: `${penGoals}/${penAttempts}`,
+      label: "pens",
+      title: penAttempts ? `${Math.round((penGoals / penAttempts) * 100)}% converted` : undefined,
+    });
+  if (sortBy === "miss") stats.push({ key: "miss", value: penMisses, label: "missed" });
+
+  // The stat the list is sorted by leads; the rest support it.
+  const leadKey = sortBy === "ga" ? (recentGA ? "recent" : "ga") : sortBy;
+  const lead = stats.find((s) => s.key === leadKey)!;
+  const support = stats.filter((s) => s !== lead);
+  const leadCell = (
+    <StatCell
+      value={lead.value}
+      label={lead.label}
+      title={lead.title}
+      lead
+      tone={leadTone(lead.key)}
+      className="shrink-0 min-w-12 text-right"
+    />
+  );
+
   return (
     <div
-      className="group relative z-0 hover:z-10 rounded-xl p-2.5 sm:p-3 animate-slide-up hover-lift bg-card border border-border-subtle"
+      className="group relative z-0 hover:z-10 rounded-xl p-3 animate-slide-up hover-lift bg-card border border-border-subtle"
       style={{ animationDelay: `${Math.min(index * 0.03, 0.3)}s` }}
     >
       <div className="flex items-center gap-2.5 sm:gap-3">
-        <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-md flex items-center justify-center text-[10px] sm:text-xs font-bold shrink-0 text-text-muted bg-elevated">
+        <div className="hidden sm:block w-5 shrink-0 text-center text-xs font-value text-text-muted">
           {index + 1}
         </div>
 
@@ -344,7 +390,7 @@ function PlayerCard({
           <PlayerAvatar
             imageUrl={player.imageUrl}
             name={player.name}
-            className="w-9 h-9 sm:w-10 sm:h-10 border border-border-subtle"
+            className="w-10 h-10 border border-border-subtle"
           />
           {statusBadge}
           {injuryBadge}
@@ -362,121 +408,53 @@ function PlayerCard({
               href={getLeistungsdatenUrl(player.profileUrl)}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label={`${player.name} on Transfermarkt`}
               className="shrink-0 opacity-40 hover:opacity-100 transition-opacity text-text-muted"
             >
               <ExternalLink className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </a>
           </div>
-          <div className="flex items-center gap-1.5 text-xs mt-0.5 overflow-hidden text-text-secondary">
+          <div className="flex items-center gap-1.5 text-xs mt-1 overflow-hidden text-text-secondary">
             <PositionDisplay position={player.position} playedPosition={player.playedPosition} />
+            <span className="opacity-40">·</span>
+            <span className="shrink-0 font-value">{player.age}y</span>
             <span className="opacity-40">·</span>
             <ClubChip club={player.club} logoUrl={player.clubLogoUrl} />
             {player.leagueLogoUrl && (
               <>
-                <span className="opacity-40">·</span>
+                <span className="hidden md:inline opacity-40">·</span>
                 <LeagueChip league={player.league} logoUrl={player.leagueLogoUrl} />
               </>
             )}
             {nationalityDisplay}
-            <span className="hidden md:inline opacity-40">·</span>
-            <span className="hidden md:inline">{player.age}y</span>
           </div>
         </div>
 
-        {/* Desktop metrics — context-aware based on active sort/filters */}
-        <div className="hidden sm:flex items-center gap-3 shrink-0">
-          <div className="text-right">
-            <div className="text-sm font-medium font-value text-accent-blue">
-              {player.marketValueDisplay}
-            </div>
-          </div>
-          <div className="w-px h-7 bg-border-subtle" />
-          <div className="text-right">
-            <div className="text-sm font-value text-text-primary">
-              {displayMinutes.toLocaleString()}&apos;
-            </div>
-          </div>
-          {showCaps && (
-            <div className="text-right">
-              <div className="text-sm font-value text-text-primary">
-                {player.intlCareerCaps ?? 0}
-              </div>
-              <div className="text-xs text-text-secondary">intl caps</div>
-            </div>
-          )}
-          {showContract && expiryYear && (
-            <div className="text-right">
-              <div className="text-sm font-value text-text-primary">{expiryYear}</div>
-              <div className="text-xs text-text-secondary">expires</div>
-            </div>
-          )}
-          {(sortBy === "pen" || sortBy === "miss" || includePen) && penAttempts > 0 && (
-            <div className="text-right min-w-12">
-              <div className="text-sm font-value text-text-primary">
-                {penGoals}/{penAttempts}
-              </div>
-              <div className="text-xs text-text-secondary">
-                pen conv. {Math.round((penGoals / penAttempts) * 100)}%
-              </div>
-            </div>
-          )}
-          {sortBy === "miss" && (
-            <div className="text-right">
-              <div className="text-sm font-value text-text-primary">{penMisses}</div>
-              <div className="text-xs text-text-secondary">missed</div>
-            </div>
-          )}
-          <div className="w-px h-7 bg-border-subtle" />
-          <div className="flex items-center gap-2.5 text-right">
-            <div>
-              <div className="text-sm font-value text-text-primary">{player.totalMatches}</div>
-              <div className="text-xs text-text-secondary">games</div>
-            </div>
-            <div>
-              <div className="text-sm font-value text-text-primary">{seasonGA.total}</div>
-              <div className="text-xs tabular-nums text-text-secondary">
-                {seasonGA.goals}G {seasonGA.assists}A
-              </div>
-            </div>
-            {recentGA && (
-              <div>
-                <div className="text-sm font-value text-accent-hot">{recentGA.total}</div>
-                <div className="text-xs tabular-nums text-accent-hot/50">
-                  {recentGA.goals}G {recentGA.assists}A
-                </div>
-              </div>
-            )}
-          </div>
+        <div className="hidden sm:flex items-center gap-4 shrink-0">
+          {support.map((s) => (
+            <StatCell
+              key={s.key}
+              value={s.value}
+              label={s.label}
+              title={s.title}
+              className="min-w-12 text-right"
+            />
+          ))}
+          <div className="w-px h-8 bg-border-subtle" />
         </div>
+        {leadCell}
       </div>
 
-      {/* Mobile stat tray */}
-      <div className="sm:hidden mt-2 bg-elevated rounded-lg px-2.5 py-2 flex items-baseline gap-x-2.5 gap-y-1 flex-wrap font-value">
-        {recentGA && (
-          <span className="text-sm text-accent-hot">
-            {recentGA.total}{" "}
-            <span className="text-[11px] text-accent-hot/60">last {formWindow}</span>
-          </span>
-        )}
-        <span className={`text-sm ${!recentGA ? "text-accent-hot" : ""}`}>
-          {seasonGA.total}{" "}
-          <span className="text-[11px] text-accent-hot/60">{includePen ? "G+A" : "npG+A"}</span>
-        </span>
-        <span className="text-sm text-accent-blue">{player.marketValueDisplay}</span>
-        <span className="text-xs text-text-muted">{player.age}y</span>
-        {!recentGA && <span className="text-xs text-text-muted">{player.totalMatches} games</span>}
-        <span className="text-xs text-text-muted">{displayMinutes.toLocaleString()}&apos;</span>
-        {showCaps && (player.intlCareerCaps ?? 0) > 0 && (
-          <span className="text-xs text-text-muted">{player.intlCareerCaps} caps</span>
-        )}
-        {showContract && expiryYear && (
-          <span className="text-xs text-text-muted">exp {expiryYear}</span>
-        )}
-        {(sortBy === "pen" || sortBy === "miss" || includePen) && penAttempts > 0 && (
-          <span className="text-xs text-text-muted">
-            {penGoals}/{penAttempts} pen
-          </span>
-        )}
+      <div className="sm:hidden mt-3 pt-2.5 border-t border-border-subtle grid grid-cols-4 gap-x-2 gap-y-2.5">
+        {support.map((s) => (
+          <StatCell
+            key={s.key}
+            value={s.value}
+            label={s.label}
+            title={s.title}
+            className="min-w-0"
+          />
+        ))}
       </div>
     </div>
   );

@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { NationalityFlag } from "@/components/NationalityFlag";
 import { PlayerListRow } from "@/components/PlayerListRow";
+import { StatCell, leadTone } from "@/components/StatCell";
 import { SortToggle } from "@/components/SortToggle";
 import { getPlayerDetailHref } from "@/lib/format";
 import type { MinutesValuePlayer } from "@/app/types";
@@ -36,6 +37,21 @@ function SquadPlayerRow({
   const penMisses = player.penaltyMisses ?? 0;
   const penAttempts = penGoals + penMisses;
 
+  const stats: { key: string; value: ReactNode; label: string }[] = [
+    { key: "ga", value: playerNpga, label: "npG+A" },
+    { key: "goals", value: player.goals, label: "goals" },
+    { key: "assists", value: player.assists, label: "assists" },
+    { key: "mins", value: player.minutes.toLocaleString(), label: "mins" },
+  ];
+  // Value, games and pens only show as the stat the list is sorted by.
+  if (sortBy === "value")
+    stats.push({ key: "value", value: player.marketValueDisplay, label: "value" });
+  if (sortBy === "games") stats.push({ key: "games", value: player.totalMatches, label: "games" });
+  if (sortBy === "pen")
+    stats.push({ key: "pen", value: `${penGoals}/${penAttempts}`, label: "pens" });
+  const lead = stats.find((s) => s.key === sortBy)!;
+  const support = stats.filter((s) => s !== lead);
+
   return (
     <PlayerListRow
       href={getPlayerDetailHref(player.playerId)}
@@ -54,47 +70,31 @@ function SquadPlayerRow({
           )}
           <NationalityFlag url={player.nationalityFlagUrl} name={player.nationality} />
           <span className="truncate">
-            <span title={player.position}>{getShortPosition(player.position)}</span> · {player.age}y
-            · {player.marketValueDisplay}
+            <span title={player.position}>{getShortPosition(player.position)}</span> ·{" "}
+            <span className="font-value">{player.age}y</span>
+            {sortBy !== "value" && (
+              <>
+                {" "}
+                · <span className="font-value">{player.marketValueDisplay}</span>
+              </>
+            )}
           </span>
         </>
       }
     >
-      <div className="hidden shrink-0 items-center gap-4 text-right sm:flex">
-        <div>
-          <p className="text-sm font-value text-accent-hot">{playerNpga}</p>
-          <p className="text-[10px] text-text-muted">npG+A</p>
-        </div>
-        <div>
-          <p className="text-sm font-value text-text-primary">{player.goals}</p>
-          <p className="text-[10px] text-text-muted">goals</p>
-        </div>
-        <div>
-          <p className="text-sm font-value text-text-primary">{player.assists}</p>
-          <p className="text-[10px] text-text-muted">assists</p>
-        </div>
-        {sortBy === "pen" && penAttempts > 0 && (
-          <div>
-            <p className="text-sm font-value text-text-primary">
-              {penGoals}/{penAttempts}
-            </p>
-            <p className="text-[10px] text-text-muted">pen</p>
-          </div>
-        )}
-        <div>
-          <p className="text-sm font-value text-accent-blue">
-            {player.minutes.toLocaleString()}&apos;
-          </p>
-          <p className="text-[10px] text-text-muted">mins</p>
-        </div>
+      <div className="hidden shrink-0 items-center gap-4 sm:flex">
+        {support.map((s) => (
+          <StatCell key={s.key} value={s.value} label={s.label} className="min-w-12 text-right" />
+        ))}
+        <div className="h-8 w-px bg-border-subtle" />
       </div>
-      {/* Mobile stats */}
-      <div className="flex shrink-0 items-center gap-2 text-right sm:hidden">
-        <span className="text-sm font-value text-accent-hot">{playerNpga}</span>
-        <span className="text-xs font-value text-text-muted">
-          {player.minutes.toLocaleString()}&apos;
-        </span>
-      </div>
+      <StatCell
+        value={lead.value}
+        label={lead.label}
+        lead
+        tone={leadTone(lead.key)}
+        className="min-w-12 shrink-0 text-right"
+      />
     </PlayerListRow>
   );
 }
