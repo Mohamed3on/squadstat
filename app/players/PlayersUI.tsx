@@ -241,7 +241,6 @@ function PlayerCard({
   const isRecent = formWindow !== "season";
   const seasonGA = getFormGA(player, "season", includePen);
   const recentGA = isRecent ? getFormGA(player, formWindow, includePen) : null;
-  const displayMinutes = isRecent ? getFormMinutes(player, formWindow) : player.minutes;
   const injuryInfo = injuryMap?.[player.playerId];
   const detailHref = getPlayerDetailHref(player.playerId);
 
@@ -335,7 +334,7 @@ function PlayerCard({
   const stats: { key: string; value: ReactNode; label: string; title?: string }[] = [
     { key: "value", value: player.marketValueDisplay, label: "value" },
     { key: "games", value: player.totalMatches, label: "games" },
-    { key: "mins", value: displayMinutes.toLocaleString(), label: "mins" },
+    { key: "mins", value: player.minutes.toLocaleString(), label: "mins" },
     {
       key: "ga",
       value: seasonGA.total,
@@ -356,7 +355,7 @@ function PlayerCard({
   if (showPens)
     stats.push({
       key: "pen",
-      value: `${penGoals}/${penAttempts}`,
+      value: penAttempts ? `${penGoals}/${penAttempts}` : "—",
       label: "pens",
       title: penAttempts ? `${Math.round((penGoals / penAttempts) * 100)}% converted` : undefined,
     });

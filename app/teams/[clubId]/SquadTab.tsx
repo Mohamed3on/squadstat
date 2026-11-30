@@ -48,7 +48,11 @@ function SquadPlayerRow({
     stats.push({ key: "value", value: player.marketValueDisplay, label: "value" });
   if (sortBy === "games") stats.push({ key: "games", value: player.totalMatches, label: "games" });
   if (sortBy === "pen")
-    stats.push({ key: "pen", value: `${penGoals}/${penAttempts}`, label: "pens" });
+    stats.push({
+      key: "pen",
+      value: penAttempts ? `${penGoals}/${penAttempts}` : "—",
+      label: "pens",
+    });
   const lead = stats.find((s) => s.key === sortBy)!;
   const support = stats.filter((s) => s !== lead);
 
