@@ -27,11 +27,15 @@ Workers Builds settings live in the dashboard, not the repo: build `bun run buil
 cache took longer than a fresh install). Previews skip the prerender upload, so the root
 `/opengraph-image` (a `public/og.png` read) 500s there and only there.
 
-The zone (Free plan) also has two rules that live only in the dashboard: a redirect sending
+The zone (Free plan) also has rules that live only in the dashboard: a redirect sending
 `www.squadstat.com` to the apex, and a WAF custom rule that 403s every bot except Google, Bing
 and link-preview bots (verified bots by category and UA, self-declared bots by UA), plus the
-AS132203 headless-Chrome prefetch fleet. Bots were ~87% of Worker CPU before it (Oct 2026). A
-new crawler or monitor that must get through needs an exception there.
+AS132203 headless-Chrome prefetch fleet. Bots were ~87% of Worker CPU before it (Oct 2026). Since
+Nov 2026 a second rule blocks Lightpanda, HeadlessChrome, Meta's indexers (`meta-webindexer`,
+`meta-externalagent`) and any verified bot's RSC prefetch, and a third managed-challenges browser
+UAs on HTTP/1.x (a residential-proxy scraper farm; real browsers speak h2/h3). Always Use HTTPS
+is on, so plain-http hits redirect at the edge instead of rendering. A new crawler or monitor that
+must get through needs an exception there.
 
 **Published data.** The data workflow's files (`scripts/outputs.ts`) live in the `squadstat-data`
 R2 bucket, not in git: `scripts/data-sync.sh` pulls them into `data/` before a refresh and
@@ -92,6 +96,13 @@ its refresh re-scrapes, whose on-demand scrapes it clears, and whether it also s
 workflow, for pages showing published data. A page missing from it only re-renders, and
 its refresh logs a warning. `/api/copies` reports each copy's age, and the data workflow's
 `check-copies` job fails when one is twice its maximum age.
+
+**Workers Cache keeps the pages.** `wrangler.jsonc` turns it on, and `custom-worker.ts` marks every
+GET that answered 200 outside `/api/` and `/_data/` (ISR pages excepted, so they still regenerate)
+as edge-cacheable for 2 h; a hit never runs the Worker. Anything that changes what a page shows
+must purge: a refresh that replaced a copy calls `purgePages` (`lib/page-cache.ts`), and the data
+workflow's `data-sync.sh push` calls `/_data/purge`. Server-rendered relative times freeze in a
+cached page, so they render in the browser (`TimeAgo`). Hits show as `cf-cache-status: HIT`.
 
 **Caches over published data are different.** `unstable_cache` entries outlive a data refresh, so
 they go stale the moment CI publishes fresh data. Plain `readData` reads (see
@@ -175,3 +186,13 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 ### Domain docs
 
 Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
