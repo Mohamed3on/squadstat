@@ -1,0 +1,3 @@
+{
+  "ignorePatterns": ["data", "**/__fixtures__", ".agents", ".claude", ".impeccable"]
+}
