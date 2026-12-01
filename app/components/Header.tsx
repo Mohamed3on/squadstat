@@ -72,6 +72,7 @@ function LeagueCrest({ league, isActive }: { league: LeagueNavItem; isActive: bo
       <TooltipTrigger asChild>
         <Link
           href={league.href}
+          prefetch={false}
           aria-label={league.name}
           aria-current={isActive ? "page" : undefined}
           className={cn(
@@ -116,6 +117,7 @@ function NavGroup({ group, pathname }: { group: (typeof NAV_GROUPS)[number]; pat
                 <NavigationMenuLink asChild active={current}>
                   <Link
                     href={item.href}
+                    prefetch={false}
                     aria-current={current ? "page" : undefined}
                     className={cn(
                       "block rounded-md px-2.5 py-2 text-sm transition-colors",
@@ -152,6 +154,7 @@ function SheetLink({
     <Link
       {...rest}
       href={href}
+      prefetch={false}
       aria-current={isActive ? "page" : undefined}
       className={cn(
         "flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[15px] font-medium transition-colors",
@@ -209,7 +212,7 @@ export function Header() {
       <div className="page-container flex h-14 items-center gap-3 sm:gap-4">
         {/* shrink-0: without it flex squeezes the logo below its text width and
             "SquadStat" overflows into the first nav item. */}
-        <Link href="/" className="group flex shrink-0 items-center gap-2">
+        <Link href="/" prefetch={false} className="group flex shrink-0 items-center gap-2">
           <Image
             src={logo}
             alt=""

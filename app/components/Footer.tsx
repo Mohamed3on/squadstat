@@ -69,6 +69,7 @@ export function Footer() {
             <Link
               key={link.href}
               href={link.href}
+              prefetch={false}
               className="text-text-muted transition-colors duration-150 hover:text-text-primary"
             >
               {link.label}
