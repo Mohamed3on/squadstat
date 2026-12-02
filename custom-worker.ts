@@ -70,13 +70,14 @@ const isIsr = (response: Response) =>
 /** A page renders the same for everyone until the data under it changes, so a GET that
  *  answered 200 is kept at the edge, where a hit never runs the Worker (bots and Next's
  *  prefetches were most of its CPU). The edge-only header leaves the browser's
- *  Cache-Control alone. Everything else, the API above all, is never stored. */
+ *  Cache-Control alone. Everything else, the API above all, is never stored — bar the squad
+ *  values, which only change with the data a refresh stores and purges. */
 function withEdgeCaching(request: Request, response: Response): Response {
   const { pathname } = new URL(request.url);
   const page =
     (request.method === "GET" || request.method === "HEAD") &&
     response.status === 200 &&
-    !pathname.startsWith("/api/") &&
+    (!pathname.startsWith("/api/") || pathname === "/api/squad-values") &&
     !pathname.startsWith("/_data/") &&
     !response.headers.has("set-cookie") &&
     !isIsr(response);
