@@ -129,6 +129,8 @@ export interface TeamFormEntry {
   marketValue: string;
   marketValueNum: number;
   marketValueRank: number;
+  /** The whole squad's value in euros; missing from a copy taken before it was read. */
+  squadValue?: number;
   expectedPoints: number;
   deltaPts: number;
   logoUrl: string;

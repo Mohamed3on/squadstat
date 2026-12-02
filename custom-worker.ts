@@ -23,8 +23,6 @@ interface Env {
   };
 }
 
-const PUBLIC_FILES = new Set(["squad-values.json", "national-team-values.json"]);
-
 /** `/_data/<file>`: the data workflow reads (GET) and publishes (PUT) the data files
  *  (scripts/outputs.ts) that lib/data.ts serves pages from. Handled here, before OpenNext,
  *  so it never loads the Next server. Without DATA_SECRET (a Preview) it doesn't exist. */
@@ -34,12 +32,7 @@ async function dataFile(
   ctx: ExecutionContext,
   file: string,
 ): Promise<Response> {
-  // The squad values the site already shows are readable by anyone (Sofa ranks live matches by them).
-  const open = request.method === "GET" && PUBLIC_FILES.has(file);
-  if (
-    !open &&
-    (!env.DATA_SECRET || request.headers.get("authorization") !== `Bearer ${env.DATA_SECRET}`)
-  ) {
+  if (!env.DATA_SECRET || request.headers.get("authorization") !== `Bearer ${env.DATA_SECRET}`) {
     return new Response("Unauthorized", { status: 401 });
   }
   // The data workflow calls this once its files are published, and again after isolates

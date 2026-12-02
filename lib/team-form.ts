@@ -19,6 +19,8 @@ interface MarketValueTeam {
   clubId: string;
   marketValue: string;
   marketValueNum: number;
+  /** The whole squad's value, the column after ø value. */
+  totalValue: number;
 }
 
 function parseStartseitePage($: cheerio.CheerioAPI): {
@@ -94,7 +96,12 @@ function parseStartseitePage($: cheerio.CheerioAPI): {
     const marketValueNum = parseMarketValue(marketValue);
 
     if (clubId && marketValueNum > 0) {
-      marketValues.push({ clubId, marketValue, marketValueNum });
+      const totalValue = parseMarketValue(
+        $(cells[cells.length - 1])
+          .text()
+          .trim(),
+      );
+      marketValues.push({ clubId, marketValue, marketValueNum, totalValue });
     }
   });
 
@@ -176,12 +183,16 @@ async function fetchLeagueData(
     const { standings, marketValues } = parseStartseitePage($);
 
     const sortedByMV = [...marketValues].sort((a, b) => b.marketValueNum - a.marketValueNum);
-    const mvRankMap = new Map<string, { rank: number; value: string; valueNum: number }>();
+    const mvRankMap = new Map<
+      string,
+      { rank: number; value: string; valueNum: number; total: number }
+    >();
     sortedByMV.forEach((team, idx) => {
       mvRankMap.set(team.clubId, {
         rank: idx + 1,
         value: team.marketValue,
         valueNum: team.marketValueNum,
+        total: team.totalValue,
       });
     });
 
@@ -207,6 +218,7 @@ async function fetchLeagueData(
         marketValue: mvData.value,
         marketValueNum: mvData.valueNum,
         marketValueRank: mvData.rank,
+        squadValue: mvData.total,
         expectedPoints,
         deltaPts,
         logoUrl: team.logoUrl,
