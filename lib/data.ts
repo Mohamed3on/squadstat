@@ -69,6 +69,12 @@ export function readData<T>(file: string): Promise<T> {
     etag: prev?.etag,
     value: loaded.then(
       (r) => {
+        // Data is published before its stamp (lib/data-version.ts), but each file rechecks on
+        // its own clock: one seen changed expires the rest, so a render keyed by a new stamp
+        // never reads data older than it, and caches that under the stamp.
+        if (prev && r.etag !== prev.etag) {
+          for (const [other, e] of entries) if (other !== file) e.checkedAt = 0;
+        }
         entry.etag = r.etag;
         return r.value;
       },

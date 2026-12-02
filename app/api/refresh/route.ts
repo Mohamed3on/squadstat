@@ -57,8 +57,10 @@ const PAGES: Record<string, Plan> = {
     own: "club",
     workflow: true,
   },
-  // The player's own row is all of the published data their page needs fresh.
-  "/players/[id]": { sources: [injuredSource, topTransfersSource], own: "player" },
+  // Their own row is all a player's page refreshes: re-scraping the injury list and top
+  // transfers for its two badges took longer than the player, and the scheduled refresh keeps
+  // both within the hour.
+  "/players/[id]": { own: "player" },
   // The World Cup pages show a frozen tournament snapshot; the other two are static.
   "/wc": {},
   "/wc-live": {},
