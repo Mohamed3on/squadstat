@@ -1,12 +1,26 @@
 import type { MinutesValuePlayer } from "@/app/types";
 import { resolveClubTypes } from "@/lib/alpha-clubs";
 import { MIN_AGE, type RefreshOutcome } from "@/lib/copies";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { readData, updateData } from "@/lib/data";
 import { refreshing } from "@/lib/fetch";
 import { fetchPlayerMinutesRaw } from "@/lib/fetch-player-minutes";
 import { reaggregatePlayerStats, type ClubTypes } from "@/lib/player-aggregation";
+import { MINUTES_DROP_TOLERANCE } from "@/lib/minutes-regression";
 import { findTargetPlayer } from "@/lib/player-detail";
 import { applyPlayerStats, nameOpponents, type ClubMap } from "@/lib/player-row";
+
+declare global {
+  interface CloudflareEnv {
+    PLAYER_REFRESHES?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  }
+}
+
+/** Whether another player's refresh fits the budget wrangler.jsonc sets (none under Node). */
+async function withinBudget(): Promise<boolean> {
+  const { env } = await getCloudflareContext({ async: true });
+  return !env.PLAYER_REFRESHES || (await env.PLAYER_REFRESHES.limit({ key: "all" })).success;
+}
 
 /**
  * A player's refresh: re-fetches their stats (three Transfermarkt requests) and writes them
@@ -29,6 +43,7 @@ export async function refreshPlayer(slug: string): Promise<RefreshOutcome> {
 
   const id = row.playerId;
   try {
+    if (!(await withinBudget())) throw new Error("over the player refreshes' budget");
     const types = { ...clubTypes };
     const fetched = await refreshing.run(true, () => fetchPlayerMinutesRaw(id, types));
     await resolveClubTypes(fetched.rawGames ?? [], types);
@@ -37,6 +52,10 @@ export async function refreshPlayer(slug: string): Promise<RefreshOutcome> {
     const written = await updateData<MinutesValuePlayer[]>("minutes-value.json", (current) => {
       const p = current.find((candidate) => candidate.playerId === id);
       if (!p) return null;
+      // The data workflow's regression gate, for one row: minutes lost read as a partial answer.
+      if (p.minutes - stats.minutes > MINUTES_DROP_TOLERANCE) {
+        throw new Error(`minutes fell from ${p.minutes} to ${stats.minutes}`);
+      }
       applyPlayerStats(p, stats, fetchedAt);
       // As the data workflow counts them: a scorer-pool player's goals are top-flight ones.
       if (!mvPool.some((candidate) => candidate.playerId === id) && stats.rawGames?.length) {
