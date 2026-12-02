@@ -83,7 +83,13 @@ maximum age.
 _Avoid_: cache bust, revalidate, clear cache
 
 **Refresh plan**:
-For each page, the sources a refresh re-scrapes and whether it also starts the data workflow.
+For each page, the sources a refresh re-scrapes, what it refreshes of the club, nation or player
+the page is about, and whether it also starts the data workflow.
+
+**Player refresh**:
+A player page's refresh of that player's row of published data: their stats re-fetched and
+written to the data bucket within the request (`lib/refresh-player.ts`), instead of a data
+workflow run. The data workflow keeps a row newer than its own.
 
 **On-demand scrape**:
 A per-club or per-nation Transfermarkt lookup (a club's managers, a nation's squad), scraped

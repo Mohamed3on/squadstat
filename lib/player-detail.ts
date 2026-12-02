@@ -169,7 +169,8 @@ function compareByMetric(
   return rank;
 }
 
-function findTargetPlayer(
+/** The player a page's [playerId] segment names: by id, or by name. */
+export function findTargetPlayer(
   players: MinutesValuePlayer[],
   playerId: string,
 ): MinutesValuePlayer | null {

@@ -9,7 +9,7 @@ import {
 } from "@/lib/fetch-minutes-value";
 import { fetchTopScorersRaw, fetchYearlyScorersRaw } from "@/lib/fetch-top-scorers";
 import { fetchPlayerMinutesRaw } from "@/lib/fetch-player-minutes";
-import { canonicalLeagueName } from "@/lib/leagues";
+import { applyPlayerStats, nameOpponents, type ClubMap } from "@/lib/player-row";
 import {
   reaggregatePlayerStats,
   tmCurrentSeasonId,
@@ -19,7 +19,7 @@ import {
 import { chooseSeason } from "@/lib/season-selection";
 import { extractClubIdFromLogoUrl } from "@/lib/format";
 import { crestUrl, flagUrl, landIdFromFlagUrl } from "@/lib/transfermarkt/image";
-import { fetchClubTypes, fetchSecondNationalities } from "@/lib/alpha-clubs";
+import { resolveClubTypes, fetchSecondNationalities } from "@/lib/alpha-clubs";
 import { fetchPage, setMaxConcurrent } from "@/lib/fetch";
 import { BASE_URL } from "@/lib/constants";
 import { publishVerdict } from "@/lib/minutes-regression";
@@ -51,7 +51,6 @@ const SEASON_PATH = join(DATA_DIR, "season.txt");
 
 type CacheEntry = { data: PlayerStatsResult; fetchedAt: number };
 type Cache = Record<string, CacheEntry>;
-type ClubMap = Record<string, { name: string; logoUrl: string }>;
 // Discard cache entries older than this. Default 12h; STALE_HOURS env can override (e.g. button-triggered refresh uses 1h).
 const STALE_MAX_MS = process.env.STALE_HOURS
   ? Number(process.env.STALE_HOURS) * 60 * 60 * 1000
@@ -347,68 +346,7 @@ async function fetchStats(
 function mergeStats(players: MinutesValuePlayer[], cache: Cache): void {
   for (const p of players) {
     const entry = cache[p.playerId];
-    if (!entry) continue;
-    const s = entry.data;
-
-    p.fetchedAt = entry.fetchedAt;
-    p.minutes = s.minutes;
-    p.totalMatches = s.appearances || p.totalMatches;
-    p.goals = s.goals;
-    p.assists = s.assists;
-    p.penaltyGoals = s.penaltyGoals;
-    p.penaltyMisses = s.penaltyMisses;
-    p.intlGoals = s.intlGoals;
-    p.intlAssists = s.intlAssists;
-    p.intlMinutes = s.intlMinutes;
-    p.intlAppearances = s.intlAppearances;
-    p.intlPenaltyGoals = s.intlPenaltyGoals;
-    p.intlCareerCaps = s.intlCareerCaps;
-    p.gamesMissed = s.gamesMissed;
-    p.totalGames = s.totalGames;
-
-    if (s.club) p.club = s.club;
-    if (s.clubLogoUrl) p.clubLogoUrl = s.clubLogoUrl;
-    // Canonical even for cache entries aggregated before the spelling was unified.
-    if (s.league) p.league = canonicalLeagueName(s.league);
-    if (s.nationality) p.nationality = s.nationality;
-    if (s.nationalityFlagUrl) p.nationalityFlagUrl = s.nationalityFlagUrl;
-    if (s.leagueLogoUrl) p.leagueLogoUrl = s.leagueLogoUrl;
-    if (s.contractExpiry) p.contractExpiry = s.contractExpiry;
-    if (s.playedPosition) p.playedPosition = s.playedPosition;
-    if (s.recentForm?.length) p.recentForm = s.recentForm;
-    if (s.positionStats?.length) p.positionStats = s.positionStats;
-    if (s.currentClubStats) p.currentClubStats = s.currentClubStats;
-    if (s.marketValue) {
-      p.marketValue = s.marketValue;
-      p.marketValueDisplay = s.marketValueDisplay;
-    }
-    if (s.age) p.age = s.age;
-
-    if (s.isCurrentIntl) {
-      p.isCurrentIntl = true;
-    } else {
-      delete p.isCurrentIntl;
-    }
-    if (s.nationalTeamId) {
-      p.nationalTeamId = s.nationalTeamId;
-    } else {
-      delete p.nationalTeamId;
-    }
-    if (s.lastIntlGame) {
-      p.lastIntlGame = s.lastIntlGame;
-    } else {
-      delete p.lastIntlGame;
-    }
-    if (s.isNewSigning) {
-      p.isNewSigning = true;
-    } else {
-      delete p.isNewSigning;
-    }
-    if (s.isOnLoan) {
-      p.isOnLoan = true;
-    } else {
-      delete p.isOnLoan;
-    }
+    if (entry) applyPlayerStats(p, entry.data, entry.fetchedAt);
   }
 }
 
@@ -475,21 +413,6 @@ async function resolveUnknownClubs(players: MinutesValuePlayer[], clubs: ClubMap
   console.log(`[refresh] Resolved ${resolved}/${unknown.size} club names`);
 }
 
-function enrichRecentForm(players: MinutesValuePlayer[], clubs: ClubMap): void {
-  for (const p of players) {
-    if (!p.recentForm) continue;
-    for (const m of p.recentForm) {
-      if (m.opponentClubId && !m.opponentName) {
-        const club = clubs[m.opponentClubId];
-        if (club) {
-          m.opponentName = club.name;
-          m.opponentLogoUrl = club.logoUrl;
-        }
-      }
-    }
-  }
-}
-
 // --- 5. Season selection ---
 
 async function readSeasonMarker(): Promise<number | null> {
@@ -524,23 +447,11 @@ async function loadClubTypes(): Promise<ClubTypes> {
  *  the results in. Returns the set of newly-resolved IDs so callers can scope
  *  re-aggregation to only the players that referenced them. */
 async function enrichClubTypes(cache: Cache, clubTypes: ClubTypes): Promise<Set<string>> {
-  const unknown = new Set<string>();
-  for (const entry of Object.values(cache)) {
-    for (const g of entry.data.rawGames ?? []) {
-      const id = g.clubsInformation?.club?.clubId;
-      if (id && !(id in clubTypes)) unknown.add(id);
-    }
-  }
-  if (unknown.size === 0) return new Set();
-  const ids = [...unknown];
-  console.log(`[refresh] Resolving ${ids.length} unknown clubTypeIds from alpha API...`);
-  const resolvedMap = await fetchClubTypes(ids, (msg) => console.warn(`[refresh] ${msg}`));
-  const resolved = new Set<string>();
-  for (const [id, t] of Object.entries(resolvedMap)) {
-    clubTypes[id] = t;
-    resolved.add(id);
-  }
-  console.log(`[refresh] clubTypes resolved ${resolved.size}/${ids.length}`);
+  const games = Object.values(cache).flatMap((entry) => entry.data.rawGames ?? []);
+  const resolved = await resolveClubTypes(games, clubTypes, (msg) =>
+    console.warn(`[refresh] ${msg}`),
+  );
+  if (resolved.size > 0) console.log(`[refresh] clubTypes resolved ${resolved.size} new club ids`);
   return resolved;
 }
 
@@ -621,7 +532,7 @@ async function main() {
   const clubs = await loadClubMap();
   seedClubMapFromPlayers(players, clubs);
   await resolveUnknownClubs(players, clubs);
-  enrichRecentForm(players, clubs);
+  for (const p of players) nameOpponents(p, clubs);
 
   // Scorer-pool players earn their slot via goals, so only top-flight ones count:
   // a winter signing's 2nd-division (or reserve-team) tally shouldn't read as a

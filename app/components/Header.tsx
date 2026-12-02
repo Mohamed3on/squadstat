@@ -27,16 +27,16 @@ import { leagueLogoUrl } from "@/lib/transfermarkt/image";
 import { COMPETITION_LIST, compHref, familyOf } from "@/lib/uefa/types";
 
 /** The server holds each page's refresh plan (app/api/refresh), so this sends only the path.
- *  It answers once the page's sources are re-scraped, or after 20 s with the ones that
- *  weren't, whose old copies the page keeps showing. */
-async function refreshPage(pathname: string): Promise<string[]> {
+ *  It answers once the page's refreshes land, or after 20 s with the ones that didn't (their
+ *  old data stays on the page), and says whether it started the data workflow. */
+async function refreshPage(pathname: string): Promise<{ stale: string[]; workflow?: boolean }> {
   const res = await fetch("/api/refresh", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ path: pathname }),
   });
   if (!res.ok) throw new Error(`/api/refresh returned ${res.status}`);
-  return (await res.json()).stale;
+  return res.json();
 }
 
 // The UEFA competitions ride with the leagues but stay out of lib/leagues.ts:
@@ -187,13 +187,18 @@ export function Header() {
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      const stale = await refreshPage(pathname);
+      const { stale, workflow } = await refreshPage(pathname);
+      // The data workflow re-fetches every player, so the page's player stats land later.
+      const description = workflow
+        ? "Player stats are updating in the background, which takes about half an hour."
+        : undefined;
       if (stale.length > 0) {
         toast.warning(
           `Couldn't refresh the ${new Intl.ListFormat("en").format(stale)}: Transfermarkt didn't answer`,
+          { description },
         );
       } else {
-        toast.success("Refreshed");
+        toast.success("Refreshed", { description });
       }
       queryClient.clear();
       router.refresh();

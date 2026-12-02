@@ -1,3 +1,5 @@
+import type { CeapiGame, ClubTypes } from "./player-aggregation";
+
 /** Batch lookups against TM's alpha API, used by the refresh script: club types
  *  for data/club-types.json, and players' second nationalities. */
 
@@ -49,6 +51,24 @@ export function fetchClubTypes(
     (c) => (typeof c.baseDetails?.clubTypeId === "number" ? c.baseDetails.clubTypeId : null),
     logger,
   );
+}
+
+/** Adds the type of every club in `games` that `clubTypes` doesn't know yet, and returns
+ *  the ids it resolved: the aggregation needs it to tell a club's games from its country's. */
+export async function resolveClubTypes(
+  games: CeapiGame[],
+  clubTypes: ClubTypes,
+  logger: (msg: string) => void = console.warn,
+): Promise<Set<string>> {
+  const unknown = new Set<string>();
+  for (const g of games) {
+    const id = g.clubsInformation?.club?.clubId;
+    if (id && !(id in clubTypes)) unknown.add(id);
+  }
+  if (unknown.size === 0) return new Set();
+  const resolved = await fetchClubTypes([...unknown], logger);
+  Object.assign(clubTypes, resolved);
+  return new Set(Object.keys(resolved));
 }
 
 /** playerId → TM country id of the player's second nationality, for dual

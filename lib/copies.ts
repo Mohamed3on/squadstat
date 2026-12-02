@@ -47,9 +47,10 @@ export async function copyTakenAt(source: Source<unknown>): Promise<Date | null>
   return (await (await bucket()).head(path(source)))?.uploaded ?? null;
 }
 
-/** A copy under five minutes old is never re-scraped: repeat presses of the refresh button,
- *  or a bot looping on its public endpoint, re-render instead of hammering Transfermarkt. */
-const MIN_AGE = 5 * 60;
+/** A copy, or a player's row (lib/refresh-player.ts), under five minutes old is never
+ *  re-scraped: repeat presses of the refresh button, or a bot looping on its public endpoint,
+ *  re-render instead of hammering Transfermarkt. */
+export const MIN_AGE = 5 * 60;
 
 /** The scheduled refresh runs on the hour, and counts a copy as due ten minutes before its
  *  maximum age: a copy taken a few seconds after one tick would otherwise wait out an extra

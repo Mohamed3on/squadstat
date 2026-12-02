@@ -94,7 +94,10 @@ Transfermarkt data reaches pages two ways (the words are defined in `CONTEXT.md`
 The refresh plan in `app/api/refresh/route.ts` has an entry for every page route: the sources
 its refresh re-scrapes, whose on-demand scrapes it clears, and whether it also starts the data
 workflow, for pages showing published data. A page missing from it only re-renders, and
-its refresh logs a warning. `/api/copies` reports each copy's age, and the data workflow's
+its refresh logs a warning. A player's page refreshes that player's row in the bucket within the
+request instead (`lib/refresh-player.ts`, through `updateData`, a compare-and-swap only
+production may make), and the data workflow's `keep-refreshed-players.ts` step keeps that row
+over its own older one. `/api/copies` reports each copy's age, and the data workflow's
 `check-copies` job fails when one is twice its maximum age.
 
 **Workers Cache keeps the pages.** `wrangler.jsonc` turns it on, and `custom-worker.ts` marks every

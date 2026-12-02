@@ -1,12 +1,13 @@
 import { revalidateTag } from "next/cache";
 import { after, NextRequest, NextResponse } from "next/server";
 import { managerTag, nationalTeamTag } from "@/lib/cache-tags";
-import { refreshSource, type Source } from "@/lib/copies";
+import { refreshSource, type RefreshOutcome, type Source } from "@/lib/copies";
 import { purgePages } from "@/lib/page-cache";
 import { startDataWorkflow } from "@/lib/data-workflow";
 import { formAnalysisSource } from "@/lib/form-analysis";
 import { injuredSource } from "@/lib/injured";
 import { getNationalTeams } from "@/lib/national-teams";
+import { refreshPlayer } from "@/lib/refresh-player";
 import { squadProfitSource } from "@/lib/squad-profit";
 import { teamFormSource } from "@/lib/team-form";
 import { topTransfersSource } from "@/lib/top-transfers";
@@ -14,9 +15,10 @@ import { compSources } from "@/lib/uefa/fetch";
 import { COMPETITION_LIST, compHref } from "@/lib/uefa/types";
 
 /** A page's refresh plan (CONTEXT.md): the sources the header's refresh button re-scrapes
- *  there, whose on-demand scrapes it clears (those of the club or nation the page is about),
- *  and whether it also starts the data workflow, for pages showing committed data. */
-type Plan = { sources?: Source<unknown>[]; own?: "club" | "nation"; workflow?: boolean };
+ *  there; what it refreshes of the club, nation or player the page is about (a club's or
+ *  nation's on-demand scrapes, a player's row of published data); and whether it also starts
+ *  the data workflow, for pages showing published data it can't refresh itself. */
+type Plan = { sources?: Source<unknown>[]; own?: "club" | "nation" | "player"; workflow?: boolean };
 
 const TABLES = [teamFormSource, formAnalysisSource];
 const LEAGUE_PHASE = COMPETITION_LIST.filter((c) => c.format === "league").flatMap(compSources);
@@ -55,7 +57,8 @@ const PAGES: Record<string, Plan> = {
     own: "club",
     workflow: true,
   },
-  "/players/[id]": { sources: [injuredSource, topTransfersSource], workflow: true },
+  // The player's own row is all of the published data their page needs fresh.
+  "/players/[id]": { sources: [injuredSource, topTransfersSource], own: "player" },
   // The World Cup pages show a frozen tournament snapshot; the other two are static.
   "/wc": {},
   "/wc-live": {},
@@ -90,33 +93,50 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const sources = plan.sources ?? [];
-  const refreshes = sources.map(refreshSource);
+  // A copy shows on every page; a player's row is refreshed for their own page, and the
+  // lists showing it catch up when their cached pages expire or the data workflow publishes.
+  const jobs: { label: string; run: Promise<RefreshOutcome>; everywhere: boolean }[] = [
+    ...(plan.sources ?? []).map((s) => ({
+      label: s.label,
+      run: refreshSource(s),
+      everywhere: true,
+    })),
+    ...(plan.own === "player"
+      ? [{ label: "player's stats", run: refreshPlayer(id), everywhere: false }]
+      : []),
+  ];
   const workflow =
     plan.workflow &&
     startDataWorkflow().catch((error) =>
       console.error("[refresh] data workflow not started:", error),
     );
-  after(Promise.all([...refreshes, workflow]));
+  after(Promise.all([...jobs.map((j) => j.run), workflow]));
+
+  /** Drops the cached pages showing what changed: every page for a copy, else this one. */
+  const purge = async (landed: (i: number) => boolean, reason: string, pageChanged = false) => {
+    const done = jobs.filter((_, i) => landed(i));
+    if (done.some((j) => j.everywhere)) await purgePages(reason);
+    else if (pageChanged || done.length > 0) await purgePages(reason, path);
+  };
 
   const budget = new Promise<"pending">((resolve) => setTimeout(resolve, BUDGET_MS, "pending"));
-  const outcomes = await Promise.all(refreshes.map((r) => Promise.race([r, budget])));
-  // The page re-renders from the copies that landed, or, for a club or nation, from its
-  // cleared on-demand scrapes (which only its own page shows).
-  if (outcomes.includes("refreshed")) await purgePages(`refresh of ${path}`);
-  else if (plan.own) await purgePages(`refresh of ${path}`, path);
-  // A scrape that outlasts the budget lands after the response, and purges then.
+  const outcomes = await Promise.all(jobs.map((j) => Promise.race([j.run, budget])));
+  // A club's or nation's on-demand scrapes, cleared above, show on its page only.
+  const clearedOwn = plan.own === "club" || plan.own === "nation";
+  await purge((i) => outcomes[i] === "refreshed", `refresh of ${path}`, clearedOwn);
+  // A refresh that outlasts the budget lands after the response, and purges then.
   if (outcomes.includes("pending")) {
     after(
-      Promise.all(refreshes).then((late) =>
-        late.some((outcome, i) => outcome === "refreshed" && outcomes[i] === "pending")
-          ? purgePages(`late refresh of ${path}`)
-          : undefined,
+      Promise.all(jobs.map((j) => j.run)).then((late) =>
+        purge(
+          (i) => late[i] === "refreshed" && outcomes[i] === "pending",
+          `late refresh of ${path}`,
+        ),
       ),
     );
   }
-  const stale = sources
+  const stale = jobs
     .filter((_, i) => outcomes[i] === "failed" || outcomes[i] === "pending")
-    .map((s) => s.label);
-  return NextResponse.json({ stale });
+    .map((j) => j.label);
+  return NextResponse.json({ stale, workflow: Boolean(plan.workflow) });
 }

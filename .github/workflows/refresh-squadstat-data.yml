@@ -71,6 +71,18 @@ jobs:
           path: data/player-cache.json
           key: player-cache-${{ github.run_id }}
 
+      - name: Keep the rows players' pages refreshed
+        # A player's page refreshes their row in the bucket (lib/refresh-player.ts), newer than
+        # this run's pull, and than its cache (up to 12 h old): keep those rows over this run's.
+        env:
+          DATA_SECRET: ${{ secrets.DATA_SECRET }}
+        run: |
+          live="$RUNNER_TEMP/live"
+          mkdir -p "$live"
+          bash scripts/data-sync.sh get minutes-value.json "$live/minutes-value.json"
+          bash scripts/data-sync.sh get season.txt "$live/season.txt"
+          bun run scripts/keep-refreshed-players.ts "$live"
+
       - name: Publish the data
         # The file list lives in scripts/outputs.ts, next to the script that
         # writes them — never enumerate data files here by hand. Published to the
