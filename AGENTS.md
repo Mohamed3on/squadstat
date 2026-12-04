@@ -28,8 +28,9 @@ cache took longer than a fresh install). Previews skip the prerender upload, so 
 `/opengraph-image` (a `public/og.png` read) 500s there and only there.
 
 The zone (Free plan) also has rules that live only in the dashboard: a redirect sending
-`www.squadstat.com` to the apex, and a WAF custom rule that 403s every bot except Google, Bing
-and link-preview bots (verified bots by category and UA, self-declared bots by UA), plus the
+`www.squadstat.com` to the apex, and a WAF custom rule that 403s every bot except Google, Bing,
+link-preview bots and verified AI search/answer fetchers (OAI-SearchBot, ChatGPT-User,
+Claude-SearchBot, Claude-User, Perplexity; AI training crawlers stay blocked) (verified bots by category and UA, self-declared bots by UA), plus the
 AS132203 headless-Chrome prefetch fleet. Bots were ~87% of Worker CPU before it (Oct 2026). Since
 Nov 2026 a second rule blocks Lightpanda, HeadlessChrome, Meta's indexers (`meta-webindexer`,
 `meta-externalagent`) and any verified bot's RSC prefetch, and a third managed-challenges browser
