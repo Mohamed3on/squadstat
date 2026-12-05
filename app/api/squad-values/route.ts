@@ -11,8 +11,8 @@ import { getTeamFormData } from "@/lib/team-form";
  *  `standouts` count its appearances: each lead it holds on /form (a best or worst figure
  *  over one window), and one more as its league's biggest over- or underperformer on
  *  /expected-position. Its `form` is "top" or "bottom" when /form lists it, and its `gap` the
- *  points above (or below) its `league`'s table as its value predicts, when /form badges that
- *  gap (the twenty biggest each way). */
+ *  points above (or below) its `league`'s table as its value predicts (every top-five-league
+ *  club off its predicted points). */
 export async function GET() {
   const [{ clubs: top }, { teams }, { allTeams }, form] = await Promise.all([
     readData<SquadValueResult>("squad-values.json"),
@@ -28,9 +28,7 @@ export async function GET() {
   const mark = (id: string, m: Mark) => marks.set(id, { ...marks.get(id), ...m });
   for (const t of form.aggregatedTop) mark(t.clubId, { form: "top" });
   for (const t of form.aggregatedBottom) mark(t.clubId, { form: "bottom" });
-  const { overperformers, underperformers } = splitPerformers(allTeams, 20);
-  for (const t of [...overperformers, ...underperformers])
-    mark(t.clubId, { gap: t.deltaPts, league: t.league });
+  for (const t of allTeams) if (t.deltaPts) mark(t.clubId, { gap: t.deltaPts, league: t.league });
   const byLeague = Map.groupBy(allTeams, (t: TeamFormEntry) => t.league);
   for (const league of byLeague.values()) {
     const { overperformers, underperformers } = splitPerformers(league, 1);
