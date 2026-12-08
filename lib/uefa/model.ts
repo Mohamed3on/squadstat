@@ -194,12 +194,16 @@ export function valueGaps<R extends { club: ClubLite; pl: number; pts: number }>
   });
 }
 
+/** A side's gap above (or below) its money: points while the table runs, places once it
+ *  has settled; null before it has played. */
+export const gapOf = (r: StandingRow, complete: boolean) => (complete ? r.posDelta : r.ptsDelta);
+
 /** The biggest gap above and below the money, each with every side sharing it,
  *  most valuable first — what a competition page calls out and a club's page
  *  carries. Counted in points while the table runs, places once it has settled.
  *  Null until the table has a gap both ways. */
 export function biggestGaps({ rows, complete }: UefaView) {
-  const of = (r: StandingRow) => (complete ? r.posDelta : r.ptsDelta);
+  const of = (r: StandingRow) => gapOf(r, complete);
   const played = rows.filter((r) => of(r) !== null);
   const gap = (r: StandingRow) => of(r)!;
   const top = Math.max(...played.map(gap));
