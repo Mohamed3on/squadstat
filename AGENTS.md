@@ -101,12 +101,15 @@ production may make), and the data workflow's `keep-refreshed-players.ts` step k
 over its own older one. `/api/copies` reports each copy's age, and the data workflow's
 `check-copies` job fails when one is twice its maximum age.
 
-**Workers Cache keeps the pages.** `wrangler.jsonc` turns it on, and `custom-worker.ts` marks every
-GET that answered 200 outside `/api/` and `/_data/` (ISR pages excepted, so they still regenerate)
-as edge-cacheable for 2 h; a hit never runs the Worker. Anything that changes what a page shows
-must purge: a refresh that replaced a copy calls `purgePages` (`lib/page-cache.ts`), and the data
-workflow's `data-sync.sh push` calls `/_data/purge`. Server-rendered relative times freeze in a
-cached page, so they render in the browser (`TimeAgo`). Hits show as `cf-cache-status: HIT`.
+**Workers Cache is off** (`wrangler.jsonc`). With it on, its tier in front of the Worker held
+5–10% of all invocations, cached or not, for 3–134 s before the Worker ran (Dec 2026: a bare
+401 test Worker stalled with it and never without it), while it answered only ~13% of page
+requests. The plumbing stays, dormant, should it be turned back on: `custom-worker.ts` marks every
+GET that answered 200 outside `/api/` and `/_data/` (ISR pages excepted) as edge-cacheable for
+2 h, a refresh that replaced a copy calls `purgePages` (`lib/page-cache.ts`), and the data
+workflow's `data-sync.sh push` calls `/_data/purge`; both no-op without it. Server-rendered
+relative times render in the browser (`TimeAgo`). Re-check the stall with a cache-busted curl
+loop against a bare Worker with and without it before turning it on again.
 
 **Caches over published data are different.** `unstable_cache` entries outlive a data refresh, so
 they go stale the moment CI publishes fresh data. Plain `readData` reads (see
