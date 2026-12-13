@@ -48,7 +48,7 @@ describe("pickNemesis", () => {
   it("names the opponent with the most votes", () => {
     const { nemeses, votes } = pickNemesis(lazio)!;
     expect(nemeses.map((n) => [n.record.name, n.won])).toEqual([
-      ["Juventus", ["Most meetings", "Most losses", "Worst goal difference"]],
+      ["Juventus", ["Most games", "Most losses", "Worst goal difference"]],
     ]);
     expect(votes[3].leaders.map((r) => r.name)).toEqual(["AC Milan"]);
   });

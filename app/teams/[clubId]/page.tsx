@@ -33,6 +33,7 @@ import { CompetitionGapBadge } from "./CompetitionGapBadge";
 import { ClubWindowBadges } from "./ClubWindowBadges";
 import { NemesisBadge } from "./NemesisBadge";
 import { NemesisPanel } from "./NemesisPanel";
+import { NemesisSkeleton } from "./NemesisSkeleton";
 import { SquadTab } from "./SquadTab";
 import { TransfersTab } from "./TransfersTab";
 import { ManagerClient } from "@/app/components/ManagerClient";
@@ -507,10 +508,11 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ clu
           { value: "transfers", label: "Transfers" },
           { value: "value", label: "Value Analysis" },
           { value: "injuries", label: "Injuries" },
+          { value: "nemesis", label: "Nemesis" },
         ]}
       >
         {/* Tab 1: Recent Form */}
-        <div className="space-y-8">
+        <div>
           {recentForm.length === 0 ? (
             <EmptyNote>No recent form data available for this team.</EmptyNote>
           ) : (
@@ -657,9 +659,6 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ clu
               )}
             </div>
           )}
-          <Suspense>
-            <NemesisPanel clubId={clubId} name={name} />
-          </Suspense>
         </div>
 
         {/* Tab 2: Squad */}
@@ -731,6 +730,11 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ clu
             </div>
           )}
         </div>
+
+        {/* Tab 6: Nemesis. Streamed: a head-to-head scrape. */}
+        <Suspense fallback={<NemesisSkeleton />}>
+          <NemesisPanel clubId={clubId} name={name} />
+        </Suspense>
       </DetailDeck>
     </DetailPageShell>
   );

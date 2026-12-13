@@ -1,41 +1,53 @@
 import { ArrowUpRight } from "lucide-react";
 import { ClubCell } from "@/components/ClubCell";
-import { SectionPanel } from "@/components/SectionPanel";
-import { getNemesis, headToHeadUrl, NEMESIS_MIN_MATCHES, NEMESIS_VOTES } from "@/lib/nemesis";
+import { EmptyNote } from "@/components/EmptyNote";
+import { getNemesis, headToHeadUrl, NEMESIS_MIN_MATCHES } from "@/lib/nemesis";
 
 /**
- * How the hero's nemesis chip was decided: each of the five votes, the opponent
- * it went to and that opponent's figure. A row that went to the nemesis takes
- * the bad-outcome wash, so the winning votes read at a glance.
+ * The Nemesis tab: how the hero's nemesis chip was decided. Each row is one
+ * vote, the club it went to and that club's figure. A row that went to the
+ * nemesis takes the bad-outcome wash, so the winning votes read at a glance.
  */
 export async function NemesisPanel({ clubId, name }: { clubId: string; name: string }) {
-  const result = await getNemesis(clubId).catch(() => null);
-  if (!result) return null;
+  const result = await getNemesis(clubId).catch(() => undefined);
+  if (result === undefined)
+    return (
+      <EmptyNote>
+        Transfermarkt didn&apos;t send {name}&apos;s head-to-head records. Refresh the page to try
+        again.
+      </EmptyNote>
+    );
+  if (!result)
+    return (
+      <EmptyNote>
+        {name} hasn&apos;t played any club <span className="font-value">{NEMESIS_MIN_MATCHES}</span>{" "}
+        times yet, so it has no nemesis.
+      </EmptyNote>
+    );
   const { nemeses, votes, opponents } = result;
   const nemesisIds = new Set(nemeses.map((n) => n.record.clubId));
 
   return (
-    <SectionPanel
-      title={nemeses.length > 1 ? "Nemeses" : "Nemesis"}
-      className="max-w-xl"
-      aside={
+    <div className="max-w-xl space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+        <p className="text-xs text-text-secondary">
+          Each row is one vote: the club with that all-time record, among the{" "}
+          <span className="font-value">{opponents}</span> clubs {name} has played at least{" "}
+          <span className="font-value">{NEMESIS_MIN_MATCHES}</span> times.{" "}
+          {nemeses.length > 1
+            ? "The clubs tied on the most votes are its nemeses."
+            : "The club with the most votes is its nemesis."}
+        </p>
         <a
           href={headToHeadUrl(clubId)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-text-secondary transition-colors hover:text-text-primary"
+          className="inline-flex shrink-0 items-center gap-1 text-xs text-text-secondary transition-colors hover:text-text-primary"
         >
-          Every head-to-head
+          All head-to-heads
           <ArrowUpRight className="h-3 w-3" />
         </a>
-      }
-    >
-      <p className="mb-3 text-xs text-text-secondary">
-        {name}&apos;s worst all-time records among the{" "}
-        <span className="font-value">{opponents}</span> clubs met{" "}
-        <span className="font-value">{NEMESIS_MIN_MATCHES}</span>+ times. The most votes out of{" "}
-        <span className="font-value">{NEMESIS_VOTES.length}</span> makes a nemesis.
-      </p>
+      </div>
       <div className="overflow-x-auto rounded-xl border border-border-subtle">
         <table className="w-full text-sm">
           <thead>
@@ -69,6 +81,6 @@ export async function NemesisPanel({ clubId, name }: { clubId: string; name: str
           </tbody>
         </table>
       </div>
-    </SectionPanel>
+    </div>
   );
 }

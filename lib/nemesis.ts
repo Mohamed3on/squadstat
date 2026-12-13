@@ -29,7 +29,7 @@ export const NEMESIS_VOTES: {
   worst: (r: HeadToHead) => number;
   figure: (r: HeadToHead) => string;
 }[] = [
-  { label: "Most meetings", worst: (r) => r.matches, figure: (r) => `${r.matches}` },
+  { label: "Most games", worst: (r) => r.matches, figure: (r) => `${r.matches}` },
   { label: "Most losses", worst: (r) => r.losses, figure: (r) => `${r.losses}` },
   {
     label: "Worst goal difference",
