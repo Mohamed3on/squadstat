@@ -6,7 +6,8 @@ import { getNemesis, headToHeadUrl, NEMESIS_MIN_MATCHES } from "@/lib/nemesis";
 /**
  * The Nemesis tab: how the hero's nemesis chip was decided. Each row is one
  * vote, the club it went to and that club's figure. A row that went to the
- * nemesis takes the bad-outcome wash, so the winning votes read at a glance.
+ * nemesis takes the bad-outcome wash and names it in the chip's red, so the
+ * winning votes read at a glance.
  */
 export async function NemesisPanel({ clubId, name }: { clubId: string; name: string }) {
   const result = await getNemesis(clubId).catch(() => undefined);
@@ -75,7 +76,14 @@ export async function NemesisPanel({ clubId, name }: { clubId: string; name: str
                   <p className="mb-1 text-xs text-text-secondary sm:hidden">{label}</p>
                   <div className="space-y-1.5">
                     {leaders.map((r) => (
-                      <ClubCell key={r.clubId} id={r.clubId} name={r.name} />
+                      <ClubCell
+                        key={r.clubId}
+                        id={r.clubId}
+                        name={r.name}
+                        // The chip's red, on the nemesis only: every row is a worst
+                        // record, so red elsewhere would say nothing.
+                        tone={nemesisIds.has(r.clubId) ? "text-accent-cold-soft" : ""}
+                      />
                     ))}
                   </div>
                 </td>

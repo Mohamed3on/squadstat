@@ -9,15 +9,18 @@ import { crestUrl } from "@/lib/transfermarkt/image";
  * (Juventus, Newcastle) doesn't vanish into the dark row.
  *
  * `children` is whatever that particular table pins to the name — a star for a
- * club topping two measures, a badge, nothing at all.
+ * club topping two measures, a badge, nothing at all. `tone` colours the name
+ * when the row signals something about this club; it inherits otherwise.
  */
 export function ClubCell({
   id,
   name,
+  tone = "",
   children,
 }: {
   id: string;
   name: string;
+  tone?: string;
   children?: ReactNode;
 }) {
   return (
@@ -28,7 +31,10 @@ export function ClubCell({
         loading="lazy"
         className="size-5 shrink-0 rounded bg-white object-contain p-px"
       />
-      <Link href={getTeamDetailHref(id)} className="truncate text-sm font-bold hover:underline">
+      <Link
+        href={getTeamDetailHref(id)}
+        className={`truncate text-sm font-bold hover:underline ${tone}`}
+      >
         {name}
       </Link>
       {children}
