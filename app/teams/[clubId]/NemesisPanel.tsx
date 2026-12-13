@@ -52,8 +52,11 @@ export async function NemesisPanel({ clubId, name }: { clubId: string; name: str
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border-subtle bg-black/20 text-[10px] uppercase tracking-[0.18em] text-text-muted">
-              <th className="px-3 py-2 text-left font-normal">Vote</th>
-              <th className="px-3 py-2 text-left font-normal">Club</th>
+              <th className="hidden px-3 py-2 text-left font-normal sm:table-cell">Vote</th>
+              <th className="px-3 py-2 text-left font-normal">
+                <span className="sm:hidden">Vote</span>
+                <span className="hidden sm:inline">Club</span>
+              </th>
               <th className="px-3 py-2 text-right font-normal">Figure</th>
             </tr>
           </thead>
@@ -65,9 +68,12 @@ export async function NemesisPanel({ clubId, name }: { clubId: string; name: str
                   leaders.some((r) => nemesisIds.has(r.clubId)) ? "bg-accent-cold/5" : ""
                 }`}
               >
-                <td className="px-3 py-2.5 text-text-secondary">{label}</td>
+                <td className="hidden px-3 py-2.5 text-text-secondary sm:table-cell">{label}</td>
+                {/* A phone's table is too narrow for three columns without cutting a
+                    club's name, so there the vote's label sits above its club. */}
                 <td className="px-3 py-2.5">
-                  <div className="min-w-32 space-y-1.5">
+                  <p className="mb-1 text-xs text-text-secondary sm:hidden">{label}</p>
+                  <div className="space-y-1.5">
                     {leaders.map((r) => (
                       <ClubCell key={r.clubId} id={r.clubId} name={r.name} />
                     ))}

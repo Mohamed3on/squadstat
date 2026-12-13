@@ -21,14 +21,30 @@ const TabsList = React.forwardRef<
 ));
 TabsList.displayName = TabsPrimitive.List.displayName;
 
+/** Radix focuses a trigger from script on mousedown, and iOS Safari matches
+ *  :focus-visible on script focus, so a tapped tab wore the keyboard ring. A
+ *  trigger focused by a pointer is flagged `data-pointer` and drops the ring;
+ *  any key press or blur clears the flag. */
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
+>(({ className, onPointerDown, onKeyDown, onBlur, ...props }, ref) => (
   <TabsPrimitive.Trigger
     ref={ref}
+    onPointerDown={(e) => {
+      e.currentTarget.dataset.pointer = "";
+      onPointerDown?.(e);
+    }}
+    onKeyDown={(e) => {
+      delete e.currentTarget.dataset.pointer;
+      onKeyDown?.(e);
+    }}
+    onBlur={(e) => {
+      delete e.currentTarget.dataset.pointer;
+      onBlur?.(e);
+    }}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-xs sm:text-sm font-medium ring-offset-background transition-[color,background-color] duration-150 cursor-pointer hover:text-text-secondary hover:bg-card/50 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-card data-[state=active]:text-text-primary data-[state=active]:shadow-sm",
+      "inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-xs sm:text-sm font-medium ring-offset-background transition-[color,background-color] duration-150 cursor-pointer hover:text-text-secondary hover:bg-card/50 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[pointer]:focus-visible:outline-none data-[pointer]:focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-card data-[state=active]:text-text-primary data-[state=active]:shadow-sm",
       className,
     )}
     {...props}

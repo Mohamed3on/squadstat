@@ -1,16 +1,15 @@
-import { Fragment } from "react";
-import Link from "next/link";
 import { Swords } from "lucide-react";
 import { SignalBadge } from "@/components/SignalBadge";
 import { InfoTip } from "@/app/components/InfoTip";
-import { getTeamDetailHref } from "@/lib/format";
+import { DeckLink } from "@/components/DeckLink";
 import { getNemesis, NEMESIS_MIN_MATCHES, NEMESIS_VOTES } from "@/lib/nemesis";
 
 /**
  * The club that has this one's number, all-time: of the opponents met at least
  * twenty times, the one with the most of five votes (most meetings, most losses,
  * worst goal difference, fewest points per game, lowest win rate). A tie on
- * votes names every club in it. The Nemesis tab breaks the votes down.
+ * votes names every club in it. The chip opens the Nemesis tab, which breaks the
+ * votes down.
  *
  * Same shape as `ClubWindowBadges`: own fetch, own `<Suspense>`, failure
  * swallowed rather than taken out on the page around it.
@@ -23,18 +22,10 @@ export async function NemesisBadge({ clubId, name }: { clubId: string; name: str
   return (
     <SignalBadge className="border-accent-cold-border bg-accent-cold-glow text-accent-cold-soft">
       <Swords className="mr-1 h-3.5 w-3.5" />
-      {/* One span: the badge is a flex row, which drops the bare spaces between items. */}
-      <span>
+      <DeckLink tab="nemesis" className="hover:underline">
         {nemeses.length > 1 ? "Nemeses" : "Nemesis"} ·{" "}
-        {nemeses.map(({ record }, i) => (
-          <Fragment key={record.clubId}>
-            {i > 0 && ", "}
-            <Link href={getTeamDetailHref(record.clubId)} className="hover:underline">
-              {record.name}
-            </Link>
-          </Fragment>
-        ))}
-      </span>
+        {nemeses.map(({ record }) => record.name).join(", ")}
+      </DeckLink>
       <InfoTip className="ml-1">
         {nemeses.map(({ record, won }) => (
           <p key={record.clubId}>

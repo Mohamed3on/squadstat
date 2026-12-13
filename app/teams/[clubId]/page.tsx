@@ -413,18 +413,22 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ clu
               }
               subline={
                 <>
+                  {/* Each fact keeps its own words together, so a narrow hero breaks
+                      at the dot rather than stranding "A" from "Serie A". */}
                   {squadValuePlace && (
                     <Link
                       href={SQUAD_VALUES_PATH}
-                      className="hover:text-text-primary hover:underline"
+                      className="whitespace-nowrap hover:text-text-primary hover:underline"
                     >
                       #{squadValuePlace.perPlayerRank} in the world
                     </Link>
                   )}
                   {squadValuePlace && " · "}
-                  {teamForm
-                    ? `${ordinal(teamForm.marketValueRank)} in ${league}`
-                    : `${ordinal(squadValuePlace!.leaguePerPlayerRank)} in ${squadValuePlace!.club.league}`}
+                  <span className="whitespace-nowrap">
+                    {teamForm
+                      ? `${ordinal(teamForm.marketValueRank)} in ${league}`
+                      : `${ordinal(squadValuePlace!.leaguePerPlayerRank)} in ${squadValuePlace!.club.league}`}
+                  </span>
                 </>
               }
               accentClass="text-accent-gold"
