@@ -6,7 +6,7 @@ import { getNemesis, NEMESIS_MIN_MATCHES, NEMESIS_VOTES } from "@/lib/nemesis";
 
 /**
  * The club that has this one's number, all-time: of the opponents met at least
- * twenty times, the one with the most of five votes (most meetings, most losses,
+ * thirty times, the one with the most of five votes (most meetings, most losses,
  * worst goal difference, fewest points per game, lowest win rate). A tie on
  * votes names every club in it. The chip opens the Nemesis tab, which breaks the
  * votes down.

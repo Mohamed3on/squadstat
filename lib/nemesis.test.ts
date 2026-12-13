@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as cheerio from "cheerio";
 import { describe, expect, it } from "vitest";
-import { type HeadToHead, parseHeadToHead, pickNemesis } from "./nemesis";
+import { type HeadToHead, NEMESIS_MIN_MATCHES, parseHeadToHead, pickNemesis } from "./nemesis";
 
 // Lazio's head-to-head table sorted by meetings, page 1, captured 2026-12-13.
 const lazio = parseHeadToHead(
@@ -67,7 +67,8 @@ describe("pickNemesis", () => {
     expect(votes[1].leaders.map((r) => r.clubId)).toEqual(["a", "b"]);
   });
 
-  it("ignores opponents met fewer than 20 times", () => {
-    expect(pickNemesis([record("a", { matches: 19, losses: 19 })])).toBeNull();
+  it("ignores opponents met fewer than NEMESIS_MIN_MATCHES times", () => {
+    const matches = NEMESIS_MIN_MATCHES - 1;
+    expect(pickNemesis([record("a", { matches, losses: matches })])).toBeNull();
   });
 });

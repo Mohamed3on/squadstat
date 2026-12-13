@@ -5,8 +5,10 @@ import { nemesisTag } from "./cache-tags";
 import { BASE_URL } from "./constants";
 import { fetchPage } from "./fetch";
 
-/** Fewer meetings than this and a record is noise: losing to a club twice isn't a pattern. */
-export const NEMESIS_MIN_MATCHES = 20;
+/** Fewer meetings than this and a record is noise. At 20, a handful of old games could take a
+ *  rate vote (Oldham Athletic, Arsenal's lowest win rate); above 30, smaller clubs run out of
+ *  opponents to vote on (Brentford keeps 19 at 30, 4 at 40). */
+export const NEMESIS_MIN_MATCHES = 30;
 
 /** A club's all-time record against one opponent, from that club's side. */
 export interface HeadToHead {
