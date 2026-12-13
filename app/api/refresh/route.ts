@@ -1,6 +1,6 @@
 import { revalidateTag } from "next/cache";
 import { after, NextRequest, NextResponse } from "next/server";
-import { managerTag, nationalTeamTag } from "@/lib/cache-tags";
+import { managerTag, nationalTeamTag, nemesisTag } from "@/lib/cache-tags";
 import { refreshSource, type RefreshOutcome, type Source } from "@/lib/copies";
 import { purgePages } from "@/lib/page-cache";
 import { startDataWorkflow } from "@/lib/data-workflow";
@@ -86,7 +86,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ stale: [] });
   }
 
-  if (plan.own === "club") revalidateTag(managerTag(id), EXPIRE_NOW);
+  if (plan.own === "club") {
+    revalidateTag(managerTag(id), EXPIRE_NOW);
+    revalidateTag(nemesisTag(id), EXPIRE_NOW);
+  }
   if (plan.own === "nation") {
     const nation = (await getNationalTeams()).bySlug.get(id);
     if (nation) {

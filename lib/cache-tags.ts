@@ -2,3 +2,4 @@
  *  a club's or a nation's page (app/api/refresh) clears only its own. */
 export const managerTag = (clubId: string) => `manager-${clubId}`;
 export const nationalTeamTag = (teamId: string) => `national-team-${teamId}`;
+export const nemesisTag = (clubId: string) => `nemesis-${clubId}`;
