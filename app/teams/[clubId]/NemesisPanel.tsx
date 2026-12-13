@@ -42,7 +42,7 @@ export async function NemesisPanel({ clubId, name }: { clubId: string; name: str
           href={headToHeadUrl(clubId)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs text-text-secondary transition-colors hover:text-text-primary"
+          className="-my-2 inline-flex shrink-0 items-center gap-1 py-2 text-xs text-text-secondary transition-colors hover:text-text-primary"
         >
           All head-to-heads
           <ArrowUpRight className="h-3 w-3" />
@@ -67,7 +67,7 @@ export async function NemesisPanel({ clubId, name }: { clubId: string; name: str
               >
                 <td className="px-3 py-2.5 text-text-secondary">{label}</td>
                 <td className="px-3 py-2.5">
-                  <div className="space-y-1.5">
+                  <div className="min-w-32 space-y-1.5">
                     {leaders.map((r) => (
                       <ClubCell key={r.clubId} id={r.clubId} name={r.name} />
                     ))}
