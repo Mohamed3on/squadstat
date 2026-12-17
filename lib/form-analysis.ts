@@ -78,7 +78,8 @@ const COMPETITION_TYPES = ["1. Leagues", "National cups", "International cups"];
  *  own labels, and check every row covers exactly the window. */
 function assertFormTable($: cheerio.CheerioAPI, html: string, period: number, rows: TeamStats[]) {
   const labels: Record<string, string> = JSON.parse(
-    html.match(/var typeIds = JSON\.parse\('(.+?)'\)/)?.[1].replace(/\\"/g, '"') ?? "{}",
+    html.match(/var (?:tmFilter_)?typeIds = JSON\.parse\('(.+?)'\)/)?.[1].replace(/\\"/g, '"') ??
+      "{}",
   );
   const applied: number[] = JSON.parse($("tm-select-box[name='typeIds[]']").attr("value") ?? "[]");
   const types = applied.map((id) => labels[id]).sort();
