@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
+import { cache } from "react";
 import type { AnalysisResult, InjuredPlayer } from "@/app/types";
 import { Button } from "@/components/ui/button";
 import { DetailHero, DetailPageShell } from "@/components/DetailHero";
@@ -38,8 +39,9 @@ export const dynamic = "force-dynamic";
 
 /** One of the top five by its slug, reading the copies every page shares, or any other league
  *  by its Transfermarkt code (/leagues/gb2), scraped when its page opens. That one has no form
- *  or injury data, which cover the top five only. A top-five code redirects to its slug. */
-async function findLeague(slug: string) {
+ *  or injury data, which cover the top five only. A top-five code redirects to its slug.
+ *  Shared by the page and its metadata, so a first visit scrapes once. */
+const findLeague = cache(async (slug: string) => {
   const top5 = getLeagueBySlug(slug);
   if (top5)
     return {
@@ -52,7 +54,7 @@ async function findLeague(slug: string) {
   if (!/^[A-Z0-9]{2,6}$/.test(code)) return null;
   const other = await getOtherLeague(code);
   return other && { league: { name: other.name, slug, code, top5: false }, other };
-}
+});
 
 export async function generateMetadata({
   params,
