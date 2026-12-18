@@ -1,11 +1,12 @@
 import { revalidateTag } from "next/cache";
 import { after, NextRequest, NextResponse } from "next/server";
-import { managerTag, nationalTeamTag, nemesisTag } from "@/lib/cache-tags";
+import { leagueTag, managerTag, nationalTeamTag, nemesisTag } from "@/lib/cache-tags";
 import { refreshSource, type RefreshOutcome, type Source } from "@/lib/copies";
 import { purgePages } from "@/lib/page-cache";
 import { startDataWorkflow } from "@/lib/data-workflow";
 import { formAnalysisSource } from "@/lib/form-analysis";
 import { injuredSource } from "@/lib/injured";
+import { LEAGUES } from "@/lib/leagues";
 import { getNationalTeams } from "@/lib/national-teams";
 import { refreshPlayer } from "@/lib/refresh-player";
 import { squadProfitSource } from "@/lib/squad-profit";
@@ -18,7 +19,11 @@ import { COMPETITION_LIST, compHref } from "@/lib/uefa/types";
  *  there; what it refreshes of the club, nation or player the page is about (a club's or
  *  nation's on-demand scrapes, a player's row of published data); and whether it also starts
  *  the data workflow, for pages showing published data it can't refresh itself. */
-type Plan = { sources?: Source<unknown>[]; own?: "club" | "nation" | "player"; workflow?: boolean };
+type Plan = {
+  sources?: Source<unknown>[];
+  own?: "club" | "nation" | "league" | "player";
+  workflow?: boolean;
+};
 
 const TABLES = [teamFormSource, formAnalysisSource];
 const LEAGUE_PHASE = COMPETITION_LIST.filter((c) => c.format === "league").flatMap(compSources);
@@ -28,7 +33,14 @@ const NATIONS_LEAGUE = COMPETITION_LIST.filter((c) => c.format === "groups").fla
  *  only re-renders, and its refresh logs a warning. */
 const PAGES: Record<string, Plan> = {
   "/": { sources: [...TABLES, injuredSource], workflow: true },
-  "/leagues/[id]": { sources: [...TABLES, injuredSource], workflow: true },
+  ...Object.fromEntries(
+    LEAGUES.map((l) => [
+      `/leagues/${l.slug}`,
+      { sources: [...TABLES, injuredSource], workflow: true },
+    ]),
+  ),
+  // Any other league's page is its own on-demand scrape, keyed by its code.
+  "/leagues/[id]": { own: "league", workflow: true },
   "/form": { sources: TABLES },
   "/expected-position": { sources: TABLES },
   "/injured": { sources: [injuredSource] },
@@ -51,7 +63,11 @@ const PAGES: Record<string, Plan> = {
   ),
   // A nation's page carries its Nations League badge; a club's page carries its competition
   // badge, which reads both league-phase competitions.
-  "/national-teams/[id]": { sources: NATIONS_LEAGUE, own: "nation", workflow: true },
+  "/national-teams/[id]": {
+    sources: NATIONS_LEAGUE,
+    own: "nation",
+    workflow: true,
+  },
   "/teams/[id]": {
     sources: [...TABLES, injuredSource, topTransfersSource, ...LEAGUE_PHASE],
     own: "club",
@@ -90,6 +106,7 @@ export async function POST(request: NextRequest) {
     revalidateTag(managerTag(id), EXPIRE_NOW);
     revalidateTag(nemesisTag(id), EXPIRE_NOW);
   }
+  if (plan.own === "league") revalidateTag(leagueTag(id.toUpperCase()), EXPIRE_NOW);
   if (plan.own === "nation") {
     const nation = (await getNationalTeams()).bySlug.get(id);
     if (nation) {
@@ -100,7 +117,11 @@ export async function POST(request: NextRequest) {
 
   // A copy shows on every page; a player's row is refreshed for their own page, and the
   // lists showing it catch up when their cached pages expire or the data workflow publishes.
-  const jobs: { label: string; run: Promise<RefreshOutcome>; everywhere: boolean }[] = [
+  const jobs: {
+    label: string;
+    run: Promise<RefreshOutcome>;
+    everywhere: boolean;
+  }[] = [
     ...(plan.sources ?? []).map((s) => ({
       label: s.label,
       run: refreshSource(s),
@@ -126,8 +147,8 @@ export async function POST(request: NextRequest) {
 
   const budget = new Promise<"pending">((resolve) => setTimeout(resolve, BUDGET_MS, "pending"));
   const outcomes = await Promise.all(jobs.map((j) => Promise.race([j.run, budget])));
-  // A club's or nation's on-demand scrapes, cleared above, show on its page only.
-  const clearedOwn = plan.own === "club" || plan.own === "nation";
+  // A club's, nation's or league's on-demand scrapes, cleared above, show on its page only.
+  const clearedOwn = plan.own === "club" || plan.own === "nation" || plan.own === "league";
   await purge((i) => outcomes[i] === "refreshed", `refresh of ${path}`, clearedOwn);
   // A refresh that outlasts the budget lands after the response, and purges then.
   if (outcomes.includes("pending")) {

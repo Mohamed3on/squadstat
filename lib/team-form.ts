@@ -1,10 +1,13 @@
 import * as cheerio from "cheerio";
+import { unstable_cache } from "next/cache";
 import type { Matchday, MatchdayClub, MatchdayGame, TeamFormEntry } from "@/app/types";
+import { leagueTag } from "./cache-tags";
 import { BASE_URL } from "./constants";
 import { getCopy } from "./copies";
 import { LEAGUES } from "./leagues";
 import { fetchPage } from "./fetch";
 import { parseMarketValue } from "./parse-market-value";
+import { LEAGUE_NAMES } from "./player-aggregation";
 import { tmImage } from "@/lib/transfermarkt";
 interface LeagueTeam {
   name: string;
@@ -172,13 +175,16 @@ export function latestMatchday(rounds: Matchday[]): Matchday | null {
   );
 }
 
-async function fetchLeagueData(
-  league: (typeof LEAGUES)[number],
-): Promise<{ teams: TeamFormEntry[]; rounds: Matchday[] }> {
+async function fetchLeagueData(league: {
+  name?: string;
+  slug: string;
+  code: string;
+}): Promise<{ name: string; teams: TeamFormEntry[]; rounds: Matchday[] }> {
   try {
     const url = `${BASE_URL}/${league.slug}/startseite/wettbewerb/${league.code}`;
     const html = await fetchPage(url);
     const $ = cheerio.load(html);
+    const name = league.name ?? $("h1.data-header__headline-wrapper").text().trim();
 
     const { standings, marketValues } = parseStartseitePage($);
 
@@ -212,7 +218,7 @@ async function fetchLeagueData(
 
       results.push({
         name: team.name,
-        league: league.name,
+        league: name,
         leaguePosition: team.position,
         points: team.points,
         marketValue: mvData.value,
@@ -227,9 +233,9 @@ async function fetchLeagueData(
       });
     }
 
-    return { teams: results, rounds: parseMatchdays($) };
+    return { name, teams: results, rounds: parseMatchdays($) };
   } catch (error) {
-    console.error(`Failed to fetch ${league.name}:`, error);
+    console.error(`Failed to fetch ${league.name ?? league.code}:`, error);
     throw error;
   }
 }
@@ -292,3 +298,21 @@ export async function getLeagueMatchday(leagueName: string): Promise<Matchday | 
   const { rounds } = await getCopy(teamFormSource);
   return latestMatchday(rounds[leagueName] ?? []);
 }
+
+/** Any other league's page, scraped when it's opened (an on-demand scrape, CONTEXT.md): its
+ *  table and matchday off the same competition page the top five's copy comes from. TM sends
+ *  an unknown code to its competitions index, which has no headline, so that's null. The name
+ *  is the player data's spelling where it has one, so the league's players match it. */
+export const getOtherLeague = (code: string) =>
+  unstable_cache(
+    async () => {
+      const { name, teams, rounds } = await fetchLeagueData({
+        name: LEAGUE_NAMES[code],
+        slug: "x",
+        code,
+      });
+      return name ? { name, teams, matchday: latestMatchday(rounds) } : null;
+    },
+    ["other-league", "v1", code],
+    { revalidate: teamFormSource.maxAge, tags: [leagueTag(code)] },
+  )();

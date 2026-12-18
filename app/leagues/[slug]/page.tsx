@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import type { AnalysisResult, InjuredPlayer } from "@/app/types";
 import { Button } from "@/components/ui/button";
@@ -12,14 +12,16 @@ import { MatchdayTable, matchdaySummary } from "./MatchdayTable";
 import { AggregatedFormCard } from "@/app/components/FormAnalysisUI";
 import { SquadTab } from "@/app/teams/[clubId]/SquadTab";
 import { createPageMetadata } from "@/lib/metadata";
+import { BASE_URL } from "@/lib/constants";
 import {
   LEAGUES,
+  canonicalLeagueName,
   getLeagueBySlug,
   getLeagueLogoUrl,
   getTransfermarktLeagueUrl,
-  isSameLeague,
 } from "@/lib/leagues";
-import { getLeagueMatchday, getTeamFormData } from "@/lib/team-form";
+import { getLeagueMatchday, getOtherLeague, getTeamFormData } from "@/lib/team-form";
+import { leagueLogoUrl } from "@/lib/transfermarkt/image";
 import { getLeagueAnalysis } from "@/lib/form-analysis";
 import { getMinutesValueData, slimForClient } from "@/lib/fetch-minutes-value";
 import { getInjuredPlayers } from "@/lib/injured";
@@ -34,19 +36,45 @@ import { EmptyNote } from "@/components/EmptyNote";
 // The data layer underneath is unstable_cache'd, so request renders stay cheap.
 export const dynamic = "force-dynamic";
 
+/** One of the top five by its slug, reading the copies every page shares, or any other league
+ *  by its Transfermarkt code (/leagues/gb2), scraped when its page opens. That one has no form
+ *  or injury data, which cover the top five only. A top-five code redirects to its slug. */
+async function findLeague(slug: string) {
+  const top5 = getLeagueBySlug(slug);
+  if (top5)
+    return {
+      league: { name: top5.name, slug, code: top5.code, top5: true },
+      other: null,
+    };
+  const code = slug.toUpperCase();
+  const known = LEAGUES.find((l) => l.code === code);
+  if (known) permanentRedirect(`/leagues/${known.slug}`);
+  if (!/^[A-Z0-9]{2,6}$/.test(code)) return null;
+  const other = await getOtherLeague(code);
+  return other && { league: { name: other.name, slug, code, top5: false }, other };
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const league = getLeagueBySlug(slug);
+  const league = (await findLeague(slug))?.league;
   if (!league) {
     return createPageMetadata({
       title: "League",
       description: "Form, expected position, top players, and injuries for one league.",
       path: `/leagues/${slug}`,
       noIndex: true,
+    });
+  }
+  if (!league.top5) {
+    return createPageMetadata({
+      title: `${league.name} Table & Player Stats`,
+      description: `${league.name} standings against value per player, the latest matchday, and its tracked players.`,
+      path: `/leagues/${slug}`,
+      keywords: [league.name, `${league.name} table`, `${league.name} player stats`],
     });
   }
   return createPageMetadata({
@@ -100,8 +128,9 @@ function EmptySection({ children }: { children: React.ReactNode }) {
 
 export default async function LeaguePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const league = getLeagueBySlug(slug);
-  if (!league) notFound();
+  const found = await findLeague(slug);
+  if (!found) notFound();
+  const { league, other } = found;
 
   // TM-backed fetches (form analysis, standings, injuries) can fail when TM's
   // WAF blocks the prerender. Render whatever sections we have rather than
@@ -115,14 +144,16 @@ export default async function LeaguePage({ params }: { params: Promise<{ slug: s
   };
   const emptyTeamForm = { success: false as const, allTeams: [], leagues: [] };
   const [teamFormData, leagueAnalysis, allPlayers, injuredData, matchday] = await Promise.all([
-    getTeamFormData().catch(() => emptyTeamForm),
-    getLeagueAnalysis(league.name).catch(() => emptyAnalysis),
+    other ? { allTeams: other.teams } : getTeamFormData().catch(() => emptyTeamForm),
+    other ? emptyAnalysis : getLeagueAnalysis(league.name).catch(() => emptyAnalysis),
     getMinutesValueData(),
-    getInjuredPlayers().catch(() => ({ players: [] as InjuredPlayer[] })),
-    getLeagueMatchday(league.name).catch(() => null),
+    other
+      ? { players: [] as InjuredPlayer[] }
+      : getInjuredPlayers().catch(() => ({ players: [] as InjuredPlayer[] })),
+    other ? other.matchday : getLeagueMatchday(league.name).catch(() => null),
   ]);
 
-  const inLeague = (name: string) => isSameLeague(name, league.name);
+  const inLeague = (name: string) => canonicalLeagueName(name) === league.name;
   const leagueTeams = teamFormData.allTeams.filter((t) => inLeague(t.league));
   const leaguePlayers = allPlayers.filter((p) => inLeague(p.league));
   const playersHref = `/players?league=${encodeURIComponent(league.name)}`;
@@ -144,8 +175,9 @@ export default async function LeaguePage({ params }: { params: Promise<{ slug: s
   const totalInjuredValue = leagueInjured.reduce((s, p) => s + p.marketValueNum, 0);
   const topInjured = leagueInjured.slice(0, 10);
 
-  const tmUrl = getTransfermarktLeagueUrl(league.name);
-  const logoUrl = getLeagueLogoUrl(league.name);
+  const tmUrl =
+    getTransfermarktLeagueUrl(league.name) ?? `${BASE_URL}/x/startseite/wettbewerb/${league.code}`;
+  const logoUrl = leagueLogoUrl(league.code);
   const trackedPlayers = leaguePlayers.length;
   const teamCount = leagueTeams.length;
   const pageUrl = absoluteUrl(`/leagues/${league.slug}`);
@@ -181,11 +213,15 @@ export default async function LeaguePage({ params }: { params: Promise<{ slug: s
             name: "Tracked players",
             value: trackedPlayers,
           },
-          {
-            "@type": "PropertyValue",
-            name: "Players currently injured",
-            value: leagueInjured.length,
-          },
+          ...(league.top5
+            ? [
+                {
+                  "@type": "PropertyValue",
+                  name: "Players currently injured",
+                  value: leagueInjured.length,
+                },
+              ]
+            : []),
         ],
       },
       {
@@ -263,12 +299,14 @@ export default async function LeaguePage({ params }: { params: Promise<{ slug: s
             subline="active in dataset"
             accentClass="text-accent-blue"
           />
-          <HeroMetric
-            label="Injured value"
-            value={leagueInjured.length > 0 ? formatMarketValue(totalInjuredValue) : "—"}
-            subline={`${leagueInjured.length} ${leagueInjured.length === 1 ? "player" : "players"} sidelined`}
-            accentClass="text-accent-blue"
-          />
+          {league.top5 && (
+            <HeroMetric
+              label="Injured value"
+              value={leagueInjured.length > 0 ? formatMarketValue(totalInjuredValue) : "—"}
+              subline={`${leagueInjured.length} ${leagueInjured.length === 1 ? "player" : "players"} sidelined`}
+              accentClass="text-accent-blue"
+            />
+          )}
         </div>
 
         <nav
@@ -305,7 +343,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ slug: s
           <SectionHeader
             title="Standings"
             subtitle={`${league.name} table — sort by position, value per player, or points gap vs expected.`}
-            linkHref="/expected-position"
+            linkHref={league.top5 ? "/expected-position" : undefined}
             linkLabel="All top 5 leagues"
           />
           {leagueTeams.length > 0 ? (
@@ -342,21 +380,23 @@ export default async function LeaguePage({ params }: { params: Promise<{ slug: s
         </section>
       </div>
 
-      <section className="mt-12 sm:mt-14">
-        <SectionHeader
-          title="Recent form"
-          subtitle="Teams leading or trailing the most categories across last 5, 10, 15, and 20 matches."
-          linkHref="/form"
-          linkLabel="All top 5 leagues"
-        />
-        {hasFormLeaders ? (
-          <AggregatedFormCard top={aggregatedTop} bottom={aggregatedBottom} deltaMap={deltaMap} />
-        ) : (
-          <EmptySection>
-            No team in {league.name} dominates 2+ categories across any window right now.
-          </EmptySection>
-        )}
-      </section>
+      {league.top5 && (
+        <section className="mt-12 sm:mt-14">
+          <SectionHeader
+            title="Recent form"
+            subtitle="Teams leading or trailing the most categories across last 5, 10, 15, and 20 matches."
+            linkHref="/form"
+            linkLabel="All top 5 leagues"
+          />
+          {hasFormLeaders ? (
+            <AggregatedFormCard top={aggregatedTop} bottom={aggregatedBottom} deltaMap={deltaMap} />
+          ) : (
+            <EmptySection>
+              No team in {league.name} dominates 2+ categories across any window right now.
+            </EmptySection>
+          )}
+        </section>
+      )}
 
       {topInjured.length > 0 && (
         <section className="mt-14 sm:mt-16">
