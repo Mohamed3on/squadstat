@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { DetailHero, DetailPageShell } from "@/components/DetailHero";
 import { createPageMetadata } from "@/lib/metadata";
-import { getLeistungsdatenUrl } from "@/lib/format";
+import { extractLeagueCodeFromLogoUrl, getLeistungsdatenUrl } from "@/lib/format";
 import { getNationalTeamLinks } from "@/lib/national-teams";
 import { getPlayerDetailData, type PlayerRankings } from "@/lib/player-detail";
 import { paramsToScope } from "@/lib/comparison-scope";
@@ -809,7 +809,10 @@ export default async function PlayerDetailPage({
 
             {/* Signals, fitness first. */}
             <div className="flex flex-wrap items-center gap-2">
-              <LeagueBadge league={player.league} />
+              <LeagueBadge
+                league={player.league}
+                code={extractLeagueCodeFromLogoUrl(player.leagueLogoUrl) ?? undefined}
+              />
               <Suspense>
                 <PlayerInjuryBadge playerId={player.playerId} />
               </Suspense>

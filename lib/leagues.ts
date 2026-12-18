@@ -85,9 +85,11 @@ export function canonicalLeagueName(leagueName: string): string {
   return LEAGUES.find((l) => l.slug === slug)?.name ?? leagueName;
 }
 
-export function getLeagueUrl(leagueName: string): string | undefined {
+/** A league's page: a top-five league's by its name, any other by its Transfermarkt code
+ *  (app/leagues/[slug] scrapes those when opened). */
+export function getLeagueUrl(leagueName: string, code?: string | null): string | undefined {
   const slug = getLeagueSlug(leagueName);
-  return slug ? `/leagues/${slug}` : undefined;
+  return slug ? `/leagues/${slug}` : code ? `/leagues/${code.toLowerCase()}` : undefined;
 }
 
 export function getTransfermarktLeagueUrl(leagueName: string): string | undefined {

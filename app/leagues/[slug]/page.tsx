@@ -26,7 +26,8 @@ import { leagueLogoUrl } from "@/lib/transfermarkt/image";
 import { getLeagueAnalysis } from "@/lib/form-analysis";
 import { getMinutesValueData, slimForClient } from "@/lib/fetch-minutes-value";
 import { getInjuredPlayers } from "@/lib/injured";
-import { formatMarketValue } from "@/lib/format";
+import { extractLeagueCodeFromLogoUrl, formatMarketValue } from "@/lib/format";
+import { getSquadValues } from "@/lib/squad-values";
 import { JsonLd } from "@/components/JsonLd";
 import { absoluteUrl } from "@/lib/site-config";
 import { EmptyNote } from "@/components/EmptyNote";
@@ -37,10 +38,11 @@ import { EmptyNote } from "@/components/EmptyNote";
 // The data layer underneath is unstable_cache'd, so request renders stay cheap.
 export const dynamic = "force-dynamic";
 
-/** One of the top five by its slug, reading the copies every page shares, or any other league
- *  by its Transfermarkt code (/leagues/gb2), scraped when its page opens. That one has no form
- *  or injury data, which cover the top five only. A top-five code redirects to its slug.
- *  Shared by the page and its metadata, so a first visit scrapes once. */
+/** One of the top five by its slug, reading the copies every page shares, or another league by
+ *  its Transfermarkt code (/leagues/gb2), scraped when its page opens. That one has no form or
+ *  injury data, which cover the top five only. A top-five code redirects to its slug.
+ *  Only a league a tracked player or ranked squad plays in is scraped, so a made-up code costs
+ *  no Transfermarkt fetch. Shared by the page and its metadata, so a first visit scrapes once. */
 const findLeague = cache(async (slug: string) => {
   const top5 = getLeagueBySlug(slug);
   if (top5)
@@ -51,7 +53,11 @@ const findLeague = cache(async (slug: string) => {
   const code = slug.toUpperCase();
   const known = LEAGUES.find((l) => l.code === code);
   if (known) permanentRedirect(`/leagues/${known.slug}`);
-  if (!/^[A-Z0-9]{2,6}$/.test(code)) return null;
+  const [players, { clubs }] = await Promise.all([getMinutesValueData(), getSquadValues()]);
+  const inData =
+    clubs.some((c) => c.leagueCode === code) ||
+    players.some((p) => extractLeagueCodeFromLogoUrl(p.leagueLogoUrl) === code);
+  if (!inData) return null;
   const other = await getOtherLeague(code);
   return other && { league: { name: other.name, slug, code, top5: false }, other };
 });

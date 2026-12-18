@@ -15,7 +15,7 @@ interface LeagueBadgeProps {
 
 export function LeagueBadge({ league, code, variant = "badge" }: LeagueBadgeProps) {
   const logoUrl = getLeagueLogoUrl(league) ?? (code ? leagueLogoUrl(code) : undefined);
-  const url = getLeagueUrl(league) ?? (code ? `/leagues/${code.toLowerCase()}` : undefined);
+  const url = getLeagueUrl(league, code);
   const logo = logoUrl && (
     <img src={logoUrl} alt="" className="w-3.5 h-3.5 object-contain rounded-sm bg-white/90 p-px" />
   );

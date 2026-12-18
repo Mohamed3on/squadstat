@@ -7,6 +7,7 @@ import { DetailHero, DetailPageShell } from "@/components/DetailHero";
 import { createPageMetadata } from "@/lib/metadata";
 import {
   extractClubIdFromLogoUrl,
+  extractLeagueCodeFromLogoUrl,
   formatInjuryDuration,
   formatMarketValue,
   formatReturnInfo,
@@ -236,7 +237,9 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ clu
         : "on par"
     : null;
   const pageUrl = absoluteUrl(`/teams/${clubId}`);
-  const leaguePath = getLeagueUrl(league);
+  // A league outside the top five is addressed by its code, read off a player's league logo.
+  const leagueCode = extractLeagueCodeFromLogoUrl(squad[0]?.leagueLogoUrl);
+  const leaguePath = getLeagueUrl(league, leagueCode);
   // One chip per direction instead of one per category: the Recent Form table
   // directly below marks every window it leads, so the chip only has to say
   // *that* it leads and on what.
@@ -333,7 +336,7 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ clu
                 measurement lives in the metrics or the signals row below, so
                 nothing up here restates a number the eye meets a moment later. */}
             <div className="flex flex-wrap items-center gap-2">
-              <LeagueBadge league={league} />
+              <LeagueBadge league={league} code={leagueCode ?? undefined} />
               <Suspense>
                 <CompetitionBadge clubId={clubId} />
               </Suspense>
