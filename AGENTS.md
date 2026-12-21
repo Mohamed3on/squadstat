@@ -54,7 +54,7 @@ Secrets (`GITHUB_TOKEN`, `CRON_SECRET`, `DATA_SECRET`, `TM_RELAY_URL`, `TM_RELAY
 
 ## UI Components
 
-Use [shadcn/ui](https://ui.shadcn.com) for all UI components. Install new components with `npx shadcn@latest add <component>`. Never build custom UI primitives when a shadcn component exists.
+Use [shadcn/ui](https://ui.shadcn.com) for all UI components. Install new components with `bunx shadcn@latest add <component>`. Never build custom UI primitives when a shadcn component exists.
 
 **No inline styles:** Use Tailwind classes (including `data-[state=on]:`, `hover:`, `active:` variants) instead of `style={{}}`. Inline styles override Tailwind's interactive states. For CSS variables, use Tailwind's arbitrary value syntax: `text-[var(--text-muted)]`, `bg-[var(--bg-card)]`, `border-[var(--border-subtle)]`.
 
@@ -62,7 +62,7 @@ Use [shadcn/ui](https://ui.shadcn.com) for all UI components. Install new compon
 
 **Mobile-first responsive design:** All layouts must work on mobile and desktop. Always test both breakpoints mentally when writing markup. Use `flex-col sm:flex-row`, `hidden sm:block`, and responsive variants (`sm:`, `md:`) to adapt layouts. Never ship desktop-only designs.
 
-**Reusable components:** Always think in reusable components. Before creating a new component, look for existing components with similar structure and extract a shared base. Actively look for opportunities to consolidate duplicated UI patterns and logic across the codebase.
+**Reusable components:** Before creating a component, look for an existing one with a similar structure to reuse or extend. Consolidate duplication in the code the task touches, not across the codebase.
 
 **Numeric values:** All numbers (money, percentages, stats, counts) must use the `font-value` class for monospace rendering. Never use `font-bold`/`font-black` on numbers — let the mono font speak for itself.
 
@@ -70,10 +70,10 @@ Use [shadcn/ui](https://ui.shadcn.com) for all UI components. Install new compon
 
 ## Performance
 
-- **Server-side data fetching:** Always fetch data in async server components and pass as `initialData` props to client components. Never use client-side `useQuery`/`fetch` waterfalls. Use Next.js `loading.tsx` for streaming skeletons while server fetches. See `expected-position`, `injured`, `minutes-value` pages for the pattern.
+- **Server-side data fetching:** Always fetch data in async server components and pass as `initialData` props to client components. Never use client-side `useQuery`/`fetch` waterfalls. Use Next.js `loading.tsx` for streaming skeletons while server fetches. See the `expected-position` and `injured` pages for the pattern.
 - **Parallel fetching:** Use `Promise.all` / `Promise.allSettled` for independent data fetches.
 - **Caching:** Pages read a Transfermarkt source's copy and never scrape it (see below).
-- **Retries:** Wrap external fetches with retry logic (exponential backoff, max 3 attempts) for rate-limited or flaky responses.
+- **Retries:** Fetch Transfermarkt through `lib/fetch.ts`, which retries rate-limited and flaky responses with exponential backoff: five attempts, or two when a page renders on Workers, so an outage costs its visitor seconds.
 - **Client:** Prefer server components. Only use `"use client"` when interactivity is required.
 
 ## Caching Strategy
@@ -162,10 +162,7 @@ Transfermarkt` on every retry in the run), point `TM_RELAY_URL` at another unblo
 **The refresh alert skips when any `scraper-broken` issue is open.** Close it when you fix the
 thing, or you're blind to the next failure.
 
-**Every failed refresh run also pings Telegram** via `notify-refresh-failure.yml` — a
-`workflow_run` trigger, so it fires even for timeouts and runs GitHub's runner infra never
-picked up (which the in-job alert step can't see). Needs `TELEGRAM_BOT_TOKEN` +
-`TELEGRAM_CHAT_ID` secrets.
+Failed and timed-out refresh runs also reach the on-call feed as summaries (#48).
 
 ## Season Rollover
 
@@ -175,7 +172,7 @@ until ≥60% of the pool has played games in the new one (`chooseSeason` in
 `lib/season-selection.ts`), then flips automatically — never edit a hardcoded season into the
 scrapers. The choice is purely coverage-driven in both directions — a season that flipped
 early on a thin sample walks back to the previous one until the bar is properly met. The
-chosen season is committed to `data/season.txt`; when it changes, the old-vs-new regression
+chosen season is published as `data/season.txt` (in the R2 bucket); when it changes, the old-vs-new regression
 guards skip for that one run (a flip legitimately resets every stat).
 ceapi payloads carry each player's full career, which is what makes aggregating a past season
 (and the "last-season coverage ≥70%" scraper-health guard) possible.
