@@ -44,6 +44,14 @@ describe("fetchPage", () => {
     expect(mocked).toHaveBeenCalledTimes(2);
   });
 
+  it("treats the WAF's JavaScript challenge (a full-sized 202) as fatal, not as a page", async () => {
+    mocked.mockResolvedValueOnce(res(LONG_HTML, 202));
+    await expect(fetchPage("https://tm/x")).rejects.toThrow(
+      "HTTP 202: Transfermarkt's bot challenge",
+    );
+    expect(mocked).toHaveBeenCalledTimes(1);
+  });
+
   it("treats a relay rejection as fatal — no retries, reason carried", async () => {
     mocked.mockResolvedValueOnce(res("forbidden", 403));
     await expect(fetchPage("https://tm/x")).rejects.toThrow("HTTP 403: forbidden");

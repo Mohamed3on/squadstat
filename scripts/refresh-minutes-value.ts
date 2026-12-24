@@ -207,10 +207,12 @@ async function loadCacheState(): Promise<FetchState> {
     try {
       const raw: Cache = JSON.parse(text);
       // Discard entries older than STALE_MAX_MS, and treat zero-stats+empty-league entries
-      // as corrupted (previous failure mode where a failed CEAPI silently cached zeros).
+      // as corrupted (previous failure mode where a failed CEAPI silently cached zeros). So
+      // is one with no nationality: its header came from a bot-challenge page (Dec 2026).
       for (const [id, entry] of Object.entries(raw)) {
         const s = entry.data;
-        const looksCorrupted = !s.league && !s.appearances && !s.minutes && !s.goals && !s.assists;
+        const looksCorrupted =
+          !s.nationality || (!s.league && !s.appearances && !s.minutes && !s.goals && !s.assists);
         if (entry.fetchedAt && now - entry.fetchedAt < STALE_MAX_MS && !looksCorrupted) {
           staleCache[id] = entry;
         }
