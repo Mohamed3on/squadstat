@@ -103,7 +103,14 @@ async function fetchWithRetries<T>(
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const response = await tmFetch(url, init);
-      if (response.status >= 400 && response.status < 500) {
+      if (response.status === 202) {
+        // AWS WAF's JavaScript challenge: a 2 KB page asking for a real browser, long enough
+        // to pass for a healthy one and parse as a player with no club, age or value.
+        // Fatal: a retry only gets asked again.
+        await response.body?.cancel();
+        console.warn(`[fetch] Transfermarkt's bot challenge: ${url}`);
+        throw new Error("HTTP 202: Transfermarkt's bot challenge");
+      } else if (response.status >= 400 && response.status < 500) {
         const reason = (await response.text().catch(() => "")).trim();
         if (isWafBlock(response.status, reason)) {
           lastReason = `HTTP ${response.status} from Transfermarkt`;
@@ -131,7 +138,7 @@ async function fetchWithRetries<T>(
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.startsWith("HTTP ")) throw err; // 4xx stays fatal
+      if (msg.startsWith("HTTP ")) throw err; // 4xx and the challenge stay fatal
       lastReason = msg;
       console.warn(`[fetch] ${msg}, retry ${attempt + 1}/${attempts}: ${url}`);
     }
