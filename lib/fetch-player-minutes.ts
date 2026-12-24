@@ -13,9 +13,9 @@ import {
 } from "./player-aggregation";
 import clubTypesData from "@/data/club-types.json";
 
-/** Cross-source fetching for one player: leistungsdaten HTML (profile header),
- *  ceapi performance-game JSON (per-game stats), and the alpha API's senior
- *  national-career row — composed, reconciled, and aggregated through the pure
+/** Cross-source fetching for one player: marktwertverlauf HTML (profile header;
+ *  the leistungsdaten page has it too, behind a bot challenge), ceapi
+ *  performance-game JSON (per-game stats), and the alpha API's senior national-career row — composed, reconciled, and aggregated through the pure
  *  `lib/player-aggregation` module. */
 
 /** Static snapshot of data/club-types.json (clubId → alpha-API clubTypeId).
@@ -109,7 +109,7 @@ export async function fetchPlayerMinutesRaw(
   // limiter; the alpha API runs on a different host and small payload, so it
   // stays a plain fetch.
   const [htmlContent, ceapi, seniorCareer] = await Promise.all([
-    fetchPage(`${BASE_URL}/x/leistungsdaten/spieler/${playerId}`),
+    fetchPage(`${BASE_URL}/x/marktwertverlauf/spieler/${playerId}`),
     fetchJson(`${BASE_URL}/ceapi/performance-game/${playerId}`) as Promise<{
       data?: { performance?: CeapiGame[] };
     }>,
