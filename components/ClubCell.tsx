@@ -33,6 +33,7 @@ export function ClubCell({
       />
       <Link
         href={getTeamDetailHref(id)}
+        prefetch={false}
         className={`truncate text-sm font-bold hover:underline ${tone}`}
       >
         {name}
