@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { Fragment, useRef, useState } from "react";
 import { ordinal } from "@/lib/format";
 import { fmtS } from "@/lib/wc/format";

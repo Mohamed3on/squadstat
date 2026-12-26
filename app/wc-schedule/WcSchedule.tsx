@@ -1,7 +1,7 @@
 "use client";
 
 import { type Ref, useEffect, useLayoutEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import clsx from "clsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Badge } from "@/components/ui/badge";

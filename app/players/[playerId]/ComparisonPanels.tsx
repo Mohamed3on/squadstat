@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { usePathname } from "next/navigation";
 import type { PlayerStats } from "@/app/types";
 import type { ScopedComparison } from "@/lib/player-detail";

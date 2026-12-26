@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { SectionPanel } from "@/components/SectionPanel";
 import { FilterButton } from "@/components/FilterButton";

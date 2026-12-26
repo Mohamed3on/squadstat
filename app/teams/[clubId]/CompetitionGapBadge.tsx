@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { InfoTip } from "@/app/components/InfoTip";
 import { SignalBadge } from "@/components/SignalBadge";

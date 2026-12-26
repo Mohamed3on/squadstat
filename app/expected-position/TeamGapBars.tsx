@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef } from "react";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import type { ManagerInfo, TeamFormEntry } from "@/app/types";
 import { ManagerSection, ManagerSkeleton } from "@/app/components/ManagerPPGBadge";
 import { FormLeaderPill } from "@/components/FormLeaderPill";

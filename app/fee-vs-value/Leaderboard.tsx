@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VirtualList } from "@/components/VirtualList";
 import { Combobox } from "@/components/Combobox";
@@ -114,7 +114,7 @@ export function Leaderboard({ transfers }: { transfers: PricedTransfer[] }) {
           <TabsList>
             {VIEW_KEYS.map((v) => (
               <TabsTrigger key={v} value={v} asChild>
-                <Link href={`${PATH}?view=${v}`} prefetch={false} onClick={(e) => onTabClick(e, v)}>
+                <Link href={`${PATH}?view=${v}`} onClick={(e) => onTabClick(e, v)}>
                   {VIEWS[v].tab}
                 </Link>
               </TabsTrigger>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { extractClubIdFromLogoUrl, getTeamDetailHref } from "@/lib/format";
 
 export function ClubLink({

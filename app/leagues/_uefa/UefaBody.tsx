@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { ManagerSection, ManagerSkeleton } from "@/app/components/ManagerPPGBadge";
 import { Card } from "@/components/ui/card";

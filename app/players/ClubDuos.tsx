@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { ChevronDown } from "lucide-react";
 import { FeedPanel } from "@/components/FeedPanel";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";

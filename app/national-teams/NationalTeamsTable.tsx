@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useDeferredValue, useMemo, useReducer, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { ExternalLink } from "lucide-react";
 import { EmptyNote } from "@/components/EmptyNote";
 import { NationalityFlag } from "@/components/NationalityFlag";

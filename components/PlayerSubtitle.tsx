@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { PositionDisplay } from "@/components/PositionDisplay";
 import { NationalityFlag } from "@/components/NationalityFlag";
 import { ClubLogo } from "@/components/ClubLogo";

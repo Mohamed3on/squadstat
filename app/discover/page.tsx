@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import {
   DISCOVERY_SECTION_LABELS,
   DISCOVERY_SECTION_ORDER,

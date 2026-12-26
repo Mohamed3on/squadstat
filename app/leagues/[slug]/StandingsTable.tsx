@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useMemo, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import {
   Table,

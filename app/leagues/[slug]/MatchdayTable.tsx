@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import type { MatchdayClub, MatchdayGame } from "@/app/types";
 import { TeamLogo } from "@/components/TeamLogo";
 import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/ui/table";

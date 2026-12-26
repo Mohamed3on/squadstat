@@ -1,5 +1,5 @@
 import { TOP_TRANSFER_LIMIT } from "@/lib/constants";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { getFeeVsValueData } from "@/lib/top-transfers";
 import { createPageMetadata } from "@/lib/metadata";
 import { CLUB_PATH } from "@/lib/fee-vs-value-rankings";

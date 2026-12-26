@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { Star } from "lucide-react";
 import type { ReactNode } from "react";
 

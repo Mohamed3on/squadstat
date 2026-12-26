@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { getLeagueLogoUrl, getLeagueUrl, getLeagueStyle } from "@/lib/leagues";
@@ -13,8 +13,6 @@ interface LeagueBadgeProps {
   variant?: "inline" | "badge";
 }
 
-/** Its links aren't prefetched: scrolling /squad-values rendered 11 league pages nobody opened, and
- *  those outside the top five scrape Transfermarkt when their copy has expired. */
 export function LeagueBadge({ league, code, variant = "badge" }: LeagueBadgeProps) {
   const logoUrl = getLeagueLogoUrl(league) ?? (code ? leagueLogoUrl(code) : undefined);
   const url = getLeagueUrl(league, code);
@@ -32,7 +30,6 @@ export function LeagueBadge({ league, code, variant = "badge" }: LeagueBadgeProp
     return url ? (
       <Link
         href={url}
-        prefetch={false}
         className="hidden sm:flex items-center gap-1 ml-auto text-xs uppercase tracking-wide text-text-secondary hover:underline"
       >
         {content}
@@ -58,11 +55,5 @@ export function LeagueBadge({ league, code, variant = "badge" }: LeagueBadgeProp
       {league}
     </Badge>
   );
-  return url ? (
-    <Link href={url} prefetch={false}>
-      {badge}
-    </Link>
-  ) : (
-    badge
-  );
+  return url ? <Link href={url}>{badge}</Link> : badge;
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { createPageMetadata } from "@/lib/metadata";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Activity, Scale, Clock, TrendingUp, HeartPulse, ArrowUpDown, Flag } from "lucide-react";

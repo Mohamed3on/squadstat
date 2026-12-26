@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import type { ReactNode } from "react";
 import { getTeamDetailHref } from "@/lib/format";
 import { crestUrl } from "@/lib/transfermarkt/image";
@@ -33,7 +33,6 @@ export function ClubCell({
       />
       <Link
         href={getTeamDetailHref(id)}
-        prefetch={false}
         className={`truncate text-sm font-bold hover:underline ${tone}`}
       >
         {name}

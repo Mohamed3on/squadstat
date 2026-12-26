@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/Link";
 
 const QUICK_VIEW_LINKS = [
   { href: "/discover", label: "All quick views" },
@@ -69,7 +69,6 @@ export function Footer() {
             <Link
               key={link.href}
               href={link.href}
-              prefetch={false}
               className="text-text-muted transition-colors duration-150 hover:text-text-primary"
             >
               {link.label}

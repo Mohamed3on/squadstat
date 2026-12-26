@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { Users } from "lucide-react";
 
 // Small icon button next to a nation name → that nation's page and squad.

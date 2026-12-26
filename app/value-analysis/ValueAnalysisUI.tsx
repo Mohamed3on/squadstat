@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect, type ReactNode } from "react";
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { PlayerAutocomplete } from "@/components/PlayerAutocomplete";
 import { Combobox } from "@/components/Combobox";
 import { LeagueCombobox } from "@/components/LeagueCombobox";

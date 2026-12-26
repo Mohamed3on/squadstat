@@ -5,9 +5,17 @@
   "rules": {
     "no-unused-vars": "warn",
     "nextjs/no-img-element": "off",
+    "no-restricted-imports": [
+      "error",
+      {
+        "name": "next/link",
+        "message": "Use Link from @/components/Link: it loads a page only when clicked."
+      }
+    ],
     "react-hooks/exhaustive-deps": "warn"
   },
   "overrides": [
+    { "files": ["components/Link.tsx"], "rules": { "no-restricted-imports": "off" } },
     {
       "files": ["*.ts", "*.tsx"],
       "rules": {

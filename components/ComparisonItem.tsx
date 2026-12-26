@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import type { PlayerStats } from "@/app/types";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { ClubLogo } from "@/components/ClubLogo";

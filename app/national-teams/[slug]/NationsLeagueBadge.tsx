@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/Link";
 import { Badge } from "@/components/ui/badge";
 import { ordinal } from "@/lib/format";
 import { leagueLogoUrl } from "@/lib/transfermarkt/image";
